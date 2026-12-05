@@ -361,6 +361,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .dist .r .b{height:14px;background:var(--paper);position:relative}
 .dist .r .b i{position:absolute;left:0;top:0;bottom:0;background:var(--orange)}
 .dist .r .n{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono);font-size:12px}
+.devtbl{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.devtbl th,.devtbl td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.devtbl th{font-size:11px;color:var(--muted);font-weight:700}
+.devtbl td small{color:var(--muted)}
 .qtitle{font-size:13px;font-weight:700;margin-top:4px}
 
 .toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);z-index:40;background:var(--navy);color:#fff;padding:10px 16px;font-size:14px;animation:rise .3s both;white-space:nowrap}
@@ -485,7 +489,7 @@ let S;
 function fresh(){
   S = {scene:'intro', stamps:{}, newStamp:null,
        wIntent:null, wPay:null,
-       dItem:null, dBuy:null, dSvc:null, dSvcOther:'', dBoost:null, svcTried:[],
+       dItem:null, dBuy:null, dSvc:null, dSvcOther:'', dBoost:null, svcTried:[], devViewed:[], devFx:{},
        theme:0, shots:[], realPhoto:false, bLk:null,
        champLk:null, champWhy:'', promo:[], promoOther:'', age:null, pDeg:null, pGrade:null, pCities:[], pCityOther:'', profileDone:false,
        startedAt:Date.now(), saved:null, busy:false, visited:{}};
@@ -1097,6 +1101,7 @@ w3(){
 
 desk(){
   const sel=S.dItem;
+  if(sel!==null && !S.devViewed.includes(sel)) S.devViewed.push(sel);
   const dev=(i,inner,tx,ty)=>`<g class="dev${sel===i?' sel':''}" data-dev="${i}" role="button" tabindex="0" aria-label="${esc(tr(DEVICES[i].name))}">${inner}<g class="tag"><rect x="${tx}" y="${ty}" width="${tagW(tr(DEVICES[i].name))}" height="26" rx="13"/><text x="${tx+9}" y="${ty+18}">${esc(tr(DEVICES[i].name))}</text></g></g>`;
   function tagW(t){ let w=0; for(const ch of t) w+=/[\u2E80-\u9FFF\uFF00-\uFFEF]/.test(ch)?14:8.4; return Math.round(w+18); }
   view.innerHTML=`
@@ -1119,7 +1124,7 @@ desk(){
     <div class="gutter" style="display:flex;flex-direction:column;gap:6px;padding-bottom:8px">
       <div class="section">
         <h2 class="qh">${T('點書桌上的一件，你最想先試用哪一件？','Tap something on the desk. Which would you try first?')}</h2>
-        ${sel!==null?`<div class="devcard"><span class="nm">${esc(tr(DEVICES[sel].name))}</span><span class="ln">${esc(tr(DEVICES[sel].line))}</span><div class="svcs">${DSVC.map((x,i)=>i===1?'':`<button type="button" data-svc="${i}" class="${S.svcTried.includes(i)?'seen':''}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#F26B21"/><path d="M10 8 L16 12 L10 16Z" fill="#fff"/></svg>${esc(tr(x))}</button>`).join('')}</div></div>`:`<p style="margin:0;font-size:13px;color:var(--muted)">${T('也可以直接點下面的名稱。','Or tap a name below.')}</p>`}
+        ${sel!==null?`<div class="devcard"><span class="nm">${esc(tr(DEVICES[sel].name))}</span><span class="ln">${esc(tr(DEVICES[sel].line))}</span><div class="svcs">${DSVC.map((x,i)=>i===1?'':`<button type="button" data-svc="${i}" class="${(S.devFx[sel]||[]).includes(i)?'seen':''}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#F26B21"/><path d="M10 8 L16 12 L10 16Z" fill="#fff"/></svg>${esc(tr(x))}</button>`).join('')}</div></div>`:`<p style="margin:0;font-size:13px;color:var(--muted)">${T('也可以直接點下面的名稱。','Or tap a name below.')}</p>`}
         ${optList(DEVICES,sel,'dItem','grid2',d=>esc(tr(d.name)))}
       </div>
       <div class="section"><h2 class="qh small">${T('在書局買 3C，你會？','Buying tech at a bookstore, you would…')}</h2>${optList(DBUY,S.dBuy,'dBuy')}</div>
@@ -1131,7 +1136,7 @@ desk(){
   </section>`;
   const sc=view.querySelector('.desk'); if(S._deskScroll) sc.scrollTop=S._deskScroll;
   const pickDev=i=>{ S._deskScroll=sc.scrollTop; S.dItem=i; sfx.pick(); buzz(10); render(); };
-  view.querySelectorAll('[data-svc]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.svc; if(!S.svcTried.includes(i)) S.svcTried.push(i); b.classList.add('seen'); playSvcFx(i); });
+  view.querySelectorAll('[data-svc]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.svc; if(!S.svcTried.includes(i)) S.svcTried.push(i); const fx=S.devFx[sel]||(S.devFx[sel]=[]); if(!fx.includes(i)) fx.push(i); b.classList.add('seen'); playSvcFx(i); });
   view.querySelectorAll('[data-dev]').forEach(g=>{ g.addEventListener('click',()=>pickDev(+g.dataset.dev)); g.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pickDev(+g.dataset.dev); } }); });
   bindOpts(k=>{ if(k==='dItem'||(k==='dSvc'&&(S.dSvc===2)!==!!view.querySelector('#svcOther'))){ S._deskScroll=sc.scrollTop; render(); if(k==='dSvc'&&S.dSvc===2){ const o=view.querySelector('#svcOther'); try{ o.focus({preventScroll:true}); }catch(e){} } return; } likertPick(k); view.querySelector('#next').disabled=!deskOk(); });
   const oth=view.querySelector('#svcOther'); if(oth) oth.addEventListener('input',()=>{ S.dSvcOther=oth.value.trim().slice(0,100); view.querySelector('#next').disabled=!deskOk(); });
@@ -1532,7 +1537,7 @@ camInput.addEventListener('change',()=>{
 async function saveResponse(){
   if(S.saved) return S.saved;
   const rec={ store:'陽明交大店', lang:LANG, stamps:STAMPS.filter(s=>S.stamps[s.key]).map(s=>s.key),
-    wIntent:S.wIntent, wPay:S.wPay, dItem:S.dItem, dBuy:S.dBuy, dSvc2:S.dSvc!==null?SVCQ[S.dSvc].code:null, dSvcOther:S.dSvc===2?S.dSvcOther:'', dBoost:S.dBoost, svcTried:S.svcTried.slice().sort(),
+    wIntent:S.wIntent, wPay:S.wPay, dItem:S.dItem, dBuy:S.dBuy, dSvc2:S.dSvc!==null?SVCQ[S.dSvc].code:null, dSvcOther:S.dSvc===2?S.dSvcOther:'', dBoost:S.dBoost, svcTried:S.svcTried.slice().sort(), devViewed:S.devViewed.slice(), devFx:Object.fromEntries(Object.entries(S.devFx).map(([k,v])=>[k,v.slice().sort()])),
     theme:S.shots.length?S.theme:null, realPhoto:S.realPhoto, bLk:S.bLk, champLk:S.champLk, champWhy:S.champLk!==null&&S.champLk<=3?S.champWhy:'', promo:S.promo.slice(), promoOther:S.promo.includes('other')?S.promoOther:'',
     age:S.age, degree:S.pDeg!==null?DEGREES[S.pDeg].code:null, grade:S.pGrade!==null?S.pGrade+1:null, cities:S.pCities.map(c=>c==='__other'?S.pCityOther:c).filter(Boolean),
     seconds:Math.round((Date.now()-S.startedAt)/1000), at:new Date().toISOString() };
@@ -1667,6 +1672,12 @@ function drawResults(){
           +codes.map((cd,i)=>'<div class="r"><span class="l">'+esc(tr(svcLabel(cd)))+(cd==='scan'?T('（舊版）',' (old)'):'')+'</span><span class="b"><i style="width:'+(c[i]/max*100)+'%"></i></span><span class="n">'+c[i]+(k?' · '+Math.round(c[i]/k*100)+'%':'')+'</span></div>').join('')+'</div>'
           +(others.length?'<div class="qtitle" style="font-weight:500">'+T('「其他」填寫內容','“Other” answers')+'</div><ul class="otherlist">'+others.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''); })(),
       likertDist(T('夢想書桌提升購物意願（1–7）','Dream Desk buying boost (1–7)'),'dBoost'),
+      (()=>{ const t=rows.filter(r=>Array.isArray(r.devViewed)&&r.devViewed.length), k=t.length; if(!k) return '';
+        const head='<div class="qtitle">'+T('夢想書桌：每台設備的瀏覽與體驗','Dream Desk: views and features per device')+'<span style="font-weight:500;color:var(--muted)"> · '+k+T(' 人',' people')+'</span></div>';
+        const avg=t.reduce((a,r)=>a+r.devViewed.length,0)/k;
+        const rowsHtml=DEVICES.map((d,i)=>{ const v=t.filter(r=>r.devViewed.includes(i)).length, f0=t.filter(r=>((r.devFx||{})[i]||[]).includes(0)).length, f2=t.filter(r=>((r.devFx||{})[i]||[]).includes(2)).length;
+          return '<tr><td>'+esc(tr(d.name))+'</td><td>'+v+'<small> · '+Math.round(v/k*100)+'%</small></td><td>'+f0+'</td><td>'+f2+'</td></tr>'; }).join('');
+        return head+'<div style="overflow-x:auto"><table class="devtbl"><thead><tr><th>'+T('設備','Device')+'</th><th>'+T('點開看','Viewed')+'</th><th>'+esc(tr(DSVC[0]))+'</th><th>'+esc(tr(DSVC[2]))+'</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div><p class="hint">'+T('平均每人點開 ','Average devices viewed per person: ')+avg.toFixed(1)+T(' 台設備。動畫欄是「在這台設備上點開該動畫的人數」。',' . Animation columns count people who played it on that device.')+'</p>'; })(),
       (()=>{ const t=rows.filter(r=>Array.isArray(r.svcTried)), k=t.length; if(!k) return ''; const c=DSVC.map((_,i)=>t.filter(r=>r.svcTried.includes(i)).length), max=Math.max(1,...c);
         const idx=[0,2].concat(c[1]?[1]:[]);
         return '<div class="qtitle">'+T('點開看過的服務動畫','Service animations opened')+'<span style="font-weight:500;color:var(--muted)"> · '+k+T(' 人',' people')+'</span></div><div class="dist">'+idx.map(i=>'<div class="r"><span class="l">'+esc(tr(DSVC[i]))+(i===1?T('（舊版）',' (old)'):'')+'</span><span class="b"><i style="width:'+(c[i]/max*100)+'%"></i></span><span class="n">'+c[i]+' · '+Math.round(c[i]/k*100)+'%</span></div>').join('')+'</div>'; })(),
@@ -1690,12 +1701,12 @@ function drawResults(){
 
 /* ================= export rows (CSV and Google Sheet use the same columns) ================= */
 function exportHead(){
-  return LANG==='en'?['Time','Language','Stamps','Workshop interest (1-7)','Max pay (workshop)','Would try','Buying tech','Service','Other service','Buying boost (1-7)','Animations opened','Frame','Real photo','Photo booth (1-7)','Bookmark interest (1-7)','Bookmark reason','Promote via','Other channel','Age','Degree','Year','City / county','Seconds']
-    :['時間','作答語言','集章數','工作坊參加意願(1-7)','工作坊最高願付','最想試用','在書局買3C','最吸引服務','其他想要的服務','購物意願提升(1-7)','看過的服務動畫','相框','真實照片','拍貼機使用意願(1-7)','書籤組購買意願(1-7)','書籤組不買原因','宣傳管道','其他宣傳管道','年齡','學位','年級','主要活動區域(縣市)','完成秒數'];
+  return LANG==='en'?['Time','Language','Stamps','Workshop interest (1-7)','Max pay (workshop)','Would try','Buying tech','Service','Other service','Buying boost (1-7)','Animations opened','Devices viewed',...DEVICES.map(d=>d.name[1]+' · features tried'),'Frame','Real photo','Photo booth (1-7)','Bookmark interest (1-7)','Bookmark reason','Promote via','Other channel','Age','Degree','Year','City / county','Seconds']
+    :['時間','作答語言','集章數','工作坊參加意願(1-7)','工作坊最高願付','最想試用','在書局買3C','最吸引服務','其他想要的服務','購物意願提升(1-7)','看過的服務動畫','看過的設備',...DEVICES.map(d=>d.name[0]+'・體驗功能'),'相框','真實照片','拍貼機使用意願(1-7)','書籤組購買意願(1-7)','書籤組不買原因','宣傳管道','其他宣傳管道','年齡','學位','年級','主要活動區域(縣市)','完成秒數'];
 }
 function exportRow(r){
   const L=(list,i,f)=>i===null||i===undefined||!list[i]?'':(f?f(list[i]):tr(list[i]));
-  return [r.at,r.lang||'',(r.stamps||[]).length,(Number.isInteger(r.wIntent)?r.wIntent:''),(typeof r.wPay==='number'?r.wPay:''),L(DEVICES,r.dItem,d=>tr(d.name)),L(DBUY,r.dBuy),(()=>{ const cd=r.dSvc2||(Number.isInteger(r.dSvc)?SVC_OLD[r.dSvc]:null); return cd?tr(svcLabel(cd)):''; })(),(r.dSvcOther||''),(Number.isInteger(r.dBoost)?r.dBoost:''),(Array.isArray(r.svcTried)?r.svcTried.map(i=>tr(DSVC[i])).join(' / '):''),L(THEMES,r.theme,t=>tr(t.name)),r.realPhoto?T('是','yes'):T('否','no'),(Number.isInteger(r.bLk)?r.bLk:''),(Number.isInteger(r.champLk)?r.champLk:''),(r.champWhy||''),(Array.isArray(r.promo)?r.promo.map(promoLabel).join(' / '):''),(r.promoOther||''),(Number.isInteger(r.age)?r.age:''),codeLabel(DEGREES,r.degree),(Number.isInteger(r.grade)&&GRADES[r.grade-1]?tr(GRADES[r.grade-1]):''),cityList(r).join(' / '),r.seconds];
+  return [r.at,r.lang||'',(r.stamps||[]).length,(Number.isInteger(r.wIntent)?r.wIntent:''),(typeof r.wPay==='number'?r.wPay:''),L(DEVICES,r.dItem,d=>tr(d.name)),L(DBUY,r.dBuy),(()=>{ const cd=r.dSvc2||(Number.isInteger(r.dSvc)?SVC_OLD[r.dSvc]:null); return cd?tr(svcLabel(cd)):''; })(),(r.dSvcOther||''),(Number.isInteger(r.dBoost)?r.dBoost:''),(Array.isArray(r.svcTried)?r.svcTried.map(i=>tr(DSVC[i])).join(' / '):''),(Array.isArray(r.devViewed)?r.devViewed.map(i=>DEVICES[i]?tr(DEVICES[i].name):'').filter(Boolean).join(' / '):''),...DEVICES.map((_,d)=>{ const f=r.devFx&&r.devFx[d]; return Array.isArray(f)&&f.length?f.map(i=>tr(DSVC[i])).join(' / '):(Array.isArray(r.devViewed)&&r.devViewed.includes(d)?T('只看介紹','viewed only'):''); }),L(THEMES,r.theme,t=>tr(t.name)),r.realPhoto?T('是','yes'):T('否','no'),(Number.isInteger(r.bLk)?r.bLk:''),(Number.isInteger(r.champLk)?r.champLk:''),(r.champWhy||''),(Array.isArray(r.promo)?r.promo.map(promoLabel).join(' / '):''),(r.promoOther||''),(Number.isInteger(r.age)?r.age:''),codeLabel(DEGREES,r.degree),(Number.isInteger(r.grade)&&GRADES[r.grade-1]?tr(GRADES[r.grade-1]):''),cityList(r).join(' / '),r.seconds];
 }
 function sheetPayload(r){ const prev=LANG; LANG='zh'; try{ return {cols:exportHead(), vals:exportRow(r)}; } finally{ LANG=prev; } }
 
