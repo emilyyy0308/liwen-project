@@ -120,7 +120,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .intro h1.survey{font-size:clamp(30px,9vw,40px);line-height:1.25;letter-spacing:1px;text-wrap:balance}
 @media (max-height:780px){.intro .shape{scale:.5;transform-origin:top right;opacity:.35;margin-top:-40px}}
 .stops{position:relative;display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
-.stops span{font-size:12.5px;padding:5px 9px;border:1.5px solid rgba(255,255,255,.35);font-weight:500}
+.stops span{font-size:12.5px;padding:5px 9px;border:1.5px solid rgba(255,255,255,.35);font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.stops .no{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;background:var(--orange);color:var(--navy);font:900 11px var(--mono)}
 .langbtn{display:inline-flex;border:1.5px solid currentColor;background:transparent;padding:0;cursor:pointer;font:700 12px/1 var(--sans);height:30px;overflow:hidden}
 .langbtn span{display:flex;align-items:center;padding:0 10px;opacity:.65}
 .langbtn span.on{background:currentColor;opacity:1}
@@ -1072,7 +1073,7 @@ intro(){
     <p class="d3">${T('本體驗搜集我們設計之第三空間，使用者的實際反饋。','This experience collects real feedback from users on the third space we designed.')}</p>
     <p class="d3" style="margin-top:8px">${T('一起點開底下「推門進店」按鈕，體驗虛擬的麗文第三空間，進入四大體驗站體驗我們加入／升級的設施吧！','Tap “Walk in” below to step into our virtual Liwen third space, and try the facilities we added or upgraded at four experience stations!')}</p>
     <p class="d3" style="position:relative;margin:10px 0 0;font-size:12.5px;line-height:1.6;color:var(--peach)">${T('此沉浸式體驗收集之所有匿名資料，僅供團隊提案分析使用。','All anonymous data collected in this experience is used only for our team’s proposal analysis.')}</p>
-    <div class="stops d3">${STAMPS.map(x=>`<span>${esc(tr(x.name))}</span>`).join('')}</div>
+    <div class="stops d3">${STAMPS.map((x,i)=>`<span><b class="no">${i+1}</b>${esc(tr(x.name))}</span>`).join('')}</div>
     <div style="position:relative;margin-top:26px" class="d3"><button type="button" class="cta" id="start">${T('推門進店','Walk in')}</button></div>
   </section>`;
   view.querySelector('#start').onclick=()=>{ ac(); sfx.door(); buzz(15); go('map'); };
