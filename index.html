@@ -277,6 +277,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .seg{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid currentColor}
 .seg button{height:38px;border:none;background:transparent;font-size:13px;cursor:pointer;font-weight:500}
 .camnote{margin:2px 0 0;font-size:12px;line-height:1.55;opacity:.85}
+.camnote.safe{opacity:1;font-weight:700;display:flex;align-items:center;gap:5px}
+.camnote.safe::before{content:"";width:14px;height:14px;flex-shrink:0;border-radius:50%;background:#2F6F62 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/10px no-repeat}
 .seg button.sel{background:var(--navy);color:#fff;font-weight:700}
 .shutterbar{padding-top:10px;padding-bottom:max(20px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:10px}
 .shutter{width:84px;height:84px;border-radius:50%;border:6px solid #fff;background:var(--orange);cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:transform .1s}
@@ -1151,7 +1153,8 @@ booth(){
             <button type="button" data-mode="0" class="${!S.realPhoto?'sel':''}" role="radio" aria-checked="${!S.realPhoto}">${T('插畫替身','Cartoon')}</button>
             <button type="button" data-mode="1" class="${S.realPhoto?'sel':''}" role="radio" aria-checked="${S.realPhoto}">${T('手機相機','Phone camera')}</button>
           </div>
-          <p class="camnote">${T('若選擇手機相機，照片不會出現在後台收集；若擔心的話，可使用插畫替身體驗。','If you use your phone camera, your photos are never sent to the backend. If you’d rather not, use the cartoon option.')}</p></div>
+          <p class="camnote">${T('若選擇手機相機，照片不會出現在後台收集；若有其他疑慮的話，可使用插畫替身體驗。','If you use your phone camera, your photos are never sent to the backend. If you have any other concerns, use the cartoon option.')}</p>
+          <p class="camnote safe">${T('後台不會留下照片紀錄，可以放心使用','No photos are kept in the backend, so feel free to use it')}</p></div>
       </div>
     </div>
     <div class="shutterbar">
