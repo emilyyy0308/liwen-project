@@ -134,6 +134,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .intro .eyebrow{position:relative;font-size:13px;letter-spacing:3px;color:var(--peach)}
 .intro h1{position:relative;margin:auto 0 0;font-size:clamp(46px,14vw,60px);line-height:1.12;font-weight:900;letter-spacing:2px}
 .intro p{position:relative;margin:14px 0 0;font-size:16px;line-height:1.75;color:var(--soft)}
+.intro p .hl{color:var(--orange);font-weight:900}
 .intro h1.survey{font-size:clamp(30px,9vw,40px);line-height:1.25;letter-spacing:1px;text-wrap:balance}
 @media (max-height:780px){.intro .shape{scale:.5;transform-origin:top right;opacity:.35;margin-top:-40px}}
 .stops{position:relative;display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
@@ -1109,7 +1110,7 @@ intro(){
     <span class="eyebrow d1" style="line-height:1.7;max-width:calc(100% - 110px)">${T('麗文校園書局沉浸式體驗<br>以陽明交大店為例','LIWEN CAMPUS BOOKSTORE<br>IMMERSIVE EXPERIENCE<br>CASE: NYCU STORE')}</span>
     <h1 class="d2 survey">${T('歡迎來到<br>麗文書局體驗問卷','Welcome to the<br>Liwen Bookstore<br>Experience Survey')}</h1>
     <p class="d3">${T('本體驗搜集我們設計之第三空間，使用者的實際反饋。','This experience collects real feedback from users on the third space we designed.')}</p>
-    <p class="d3" style="margin-top:8px">${T('一起點開底下「推門進店」按鈕，體驗虛擬的麗文第三空間，進入四大體驗站體驗我們加入／升級的設施吧！','Tap “Walk in” below to step into our virtual Liwen third space, and try the facilities we added or upgraded at four experience stations!')}</p>
+    <p class="d3" style="margin-top:8px">${T('一起點開底下「<b class="hl">推門進店</b>」按鈕，體驗虛擬的麗文第三空間，進入四大體驗站體驗我們加入／升級的設施吧！','Tap “<b class="hl">Walk in</b>” below to step into our virtual Liwen third space, and try the facilities we added or upgraded at four experience stations!')}</p>
     <p class="d3" style="position:relative;margin:10px 0 0;font-size:12.5px;line-height:1.6;color:var(--peach)">${T('此沉浸式體驗收集之所有匿名資料，僅供團隊提案分析使用。','All anonymous data collected in this experience is used only for our team’s proposal analysis.')}</p>
     <div class="stops d3">${STAMPS.map((x,i)=>`<span><b class="no">${i+1}</b>${esc(tr(x.name))}</span>`).join('')}</div>
     <div style="position:relative;margin-top:26px" class="d3"><button type="button" class="cta" id="start">${T('推門進店','Walk in')}</button></div>
