@@ -75,7 +75,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .minimap{position:absolute;right:max(12px,env(safe-area-inset-right,0px));top:74px;z-index:5;width:112px;height:82px;background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(31,42,68,.2);pointer-events:none}
 .lookhint{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:22px;z-index:3;font-size:12px;color:#fff;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none;text-align:right;line-height:1.5}
 .enter{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);z-index:4;height:52px;padding:0 22px;border:none;background:var(--orange);color:var(--navy);font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.3);white-space:nowrap;animation:rise .3s both}
-.coach.guide{z-index:50;position:absolute}
+.coachbox .gt{margin:-4px 0 0;font-size:22px;font-weight:900;color:#fff}
+.coach.guide{z-index:50;position:absolute;background:rgba(10,14,24,.94)}
 .xbar .xr{display:flex;gap:6px}
 #guideBtn{width:36px;padding:0!important;font:900 16px var(--mono)}
 .coach{position:absolute;inset:0;z-index:8;background:rgba(10,14,24,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px max(20px,env(safe-area-inset-right,0px)) 16px max(20px,env(safe-area-inset-left,0px));animation:fxIn .3s both;cursor:pointer}
@@ -572,12 +573,13 @@ function soundIcon(){
     : '<svg viewBox="0 0 24 24" fill="none" stroke="#1F2A44" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
 }
 const STATION_OF_SCENE={w1:'workshop',w3:'workshop',desk:'desk',booth:'booth',print:'booth',merch:'merch'};
+const GUIDE_TITLES={desk:['體驗購物流程','Try the shopping flow']};
 const GUIDES={
   workshop:[['看看本期活動：新的一年，為自己做一本手帳。','See this month’s event: make a journal for the year ahead.'],
             ['回答 2 題：參加意願（1–7 分）和最高願付價格。','Answer 2 questions: how willing you are (1–7) and the most you’d pay.'],
             ['完成後按「完成，蓋章」。','Then tap “Done · Get stamp”.']],
-  desk:[['點選書桌上的設備（或下方名稱），看產品介紹。','Tap a device on the desk (or its name below) to see the product details.'],
-        ['點「實機試用」或「App 下單・到店取貨」，看實際體驗。','Tap “Hands-on trial” or “Order in app, pick up here” to see how it works.'],
+  desk:[['點選書桌上的設備（或下方名稱），看產品介紹（示意）。','Tap a device on the desk (or its name below) to see the product details (mock-up).'],
+        ['點「實機試用」或「App 下單・到店取貨」，看實際體驗（示意）。','Tap “Hands-on trial” or “Order in app, pick up here” to see how it works (mock-up).'],
         ['回答下方的問題，按「完成，蓋章」。','Answer the questions below, then tap “Done · Get stamp”.']],
   booth:[['選擇相框。','Pick a frame.'],
          ['可選擇插畫替身或是手機相機體驗拍貼機，拍攝中也可以切換。','Choose the cartoon stand-in or your phone camera. You can switch between shots.'],
@@ -591,6 +593,7 @@ function showGuide(key){
   S.guideSeen=S.guideSeen||{}; S.guideSeen[key]=true;
   const st=STAMP[key], g=document.createElement('div'); g.className='coach guide'; g.id='guide'; g.setAttribute('role','dialog'); g.setAttribute('aria-modal','true'); g.setAttribute('aria-label',T('關卡指引','Station guide'));
   g.innerHTML=`<div class="coachbox"><span class="ck">STATION ${stationNo(key)} / 4 · ${esc(tr(st.name))}</span>
+    ${GUIDE_TITLES[key]?`<h3 class="gt">${esc(tr(GUIDE_TITLES[key]))}</h3>`:''}
     <ol>${GUIDES[key].map((t,i)=>`<li><span class="cn">${i+1}</span><p>${esc(tr(t))}</p></li>`).join('')}</ol>
     <button type="button" class="cta" id="guideOk">${T('開始','Start')}</button></div>`;
   stage.appendChild(g);
