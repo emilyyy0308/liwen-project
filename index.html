@@ -75,6 +75,18 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .minimap{position:absolute;right:max(12px,env(safe-area-inset-right,0px));top:74px;z-index:5;width:112px;height:82px;background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(31,42,68,.2);pointer-events:none}
 .lookhint{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:22px;z-index:3;font-size:12px;color:#fff;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none;text-align:right;line-height:1.5}
 .enter{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);z-index:4;height:52px;padding:0 22px;border:none;background:var(--orange);color:var(--navy);font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.3);white-space:nowrap;animation:rise .3s both}
+.coach{position:absolute;inset:0;z-index:8;background:rgba(10,14,24,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px max(20px,env(safe-area-inset-right,0px)) 16px max(20px,env(safe-area-inset-left,0px));animation:fxIn .3s both;cursor:pointer}
+.coachbox{width:100%;max-width:340px;display:flex;flex-direction:column;gap:14px;color:#fff;cursor:default}
+.coachbox .ck{font-family:var(--mono);font-size:11px;letter-spacing:2.5px;color:var(--peach);font-weight:700}
+.coachbox ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+.coachbox li{display:flex;gap:12px;align-items:flex-start}
+.coachbox .cn{flex-shrink:0;width:28px;height:28px;border-radius:50%;background:var(--orange);color:var(--navy);display:flex;align-items:center;justify-content:center;font:900 14px var(--mono)}
+.coachbox p{margin:0;font-size:17px;line-height:1.6;font-weight:500}
+.coachbox p b{color:var(--peach);font-weight:900}
+.coachbox .cta{margin-top:6px}
+.coachpoint{position:absolute;left:0;right:0;bottom:8px;text-align:center;color:#fff;font-size:13px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:0;pointer-events:none}
+.coachpoint b{font-size:22px;line-height:1;animation:tapDown 1.2s ease-in-out infinite}
+@keyframes tapDown{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
 .nogl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;font-size:15px;line-height:1.7}
 .mbottom{position:relative;z-index:3;background:#fff;border-top:3px solid var(--navy);padding-top:10px;padding-bottom:max(12px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px}
 .mbottom .msg{font-size:13.5px;line-height:1.55;min-height:2.5em}
@@ -896,7 +908,7 @@ function drawMinimap(){
 const mapbox=$('mapbox');
 let look=null, lookMoved=false;
 mapbox.addEventListener('pointerdown',e=>{
-  if(e.target.closest('.joy,.lbl3,.enter')) return;
+  if(e.target.closest('.joy,.lbl3,.enter,.coach')) return;
   look={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now()}; lookMoved=false; try{ mapbox.setPointerCapture(e.pointerId); }catch(_){}
 });
 mapbox.addEventListener('pointermove',e=>{
@@ -1020,7 +1032,27 @@ function renderMapUI(){
   else $('stations').innerHTML=STAMPS.map((s,i)=>`<button type="button" class="stbtn${S.stamps[s.key]?' done':''}" data-poi="${s.key}"><i class="num">${i+1}</i>${esc(tr(s.name))}</button>`).join('')+`<button type="button" class="stbtn cash" data-poi="cashier"><i></i>${T('收銀台・領足跡','Cashier · Journey')}</button>`;
   $('stations').querySelectorAll('[data-poi]').forEach(b=>b.onclick=()=>walkTo(POI[b.dataset.poi]));
   applyStaticLang(); if(R) buildLabels(); nearPoi=null; $('enter').hidden=true; defaultMsg();
+  if(!S.coachSeen) showCoach();
   requestAnimationFrame(resize3D);
+}
+// First-visit guide: dark layer over the store view; the numbered buttons below stay visible
+function showCoach(){
+  if($('coach')) return;
+  const c=document.createElement('div'); c.className='coach'; c.id='coach'; c.setAttribute('role','dialog'); c.setAttribute('aria-modal','true'); c.setAttribute('aria-label',T('使用指引','How to use'));
+  c.innerHTML=`<div class="coachbox">
+      <span class="ck">${T('使用指引','HOW TO USE')}</span>
+      <ol>
+        <li><span class="cn">1</span><p>${T('點擊<b>有標號的選項</b>，依序填寫完成即可。','Tap the <b>numbered options</b> and complete them in order.')}</p></li>
+        <li><span class="cn">2</span><p>${T('點選特定<b>體驗區</b>可體驗虛擬服務，完成後可回到<b>收銀台</b>領取體驗足跡。','Tap an <b>experience area</b> to try its virtual service. When you’re done, go back to the <b>cashier</b> to get your journey.')}</p></li>
+      </ol>
+      <button type="button" class="cta" id="coachOk">${T('我知道了，開始','Got it, start')}</button>
+    </div>
+    <div class="coachpoint" aria-hidden="true">${T('有標號的選項在這裡','Numbered options are here')}<b>↓</b></div>`;
+  $('mapbox').appendChild(c);
+  const close=()=>{ S.coachSeen=true; sfx.tap(); c.remove(); };
+  c.querySelector('#coachOk').onclick=close;
+  c.addEventListener('click',e=>{ if(e.target===c) close(); });
+  setTimeout(()=>{ try{ c.querySelector('#coachOk').focus({preventScroll:true}); }catch(e){} },300);
 }
 function openStation(key){
   S.visited[key]=true; me.path=[]; me.arrive=null;
