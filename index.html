@@ -273,6 +273,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .modes .lbl{font-size:13px;font-weight:700}
 .seg{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid currentColor}
 .seg button{height:38px;border:none;background:transparent;font-size:13px;cursor:pointer;font-weight:500}
+.camnote{margin:2px 0 0;font-size:12px;line-height:1.55;opacity:.85}
 .seg button.sel{background:var(--navy);color:#fff;font-weight:700}
 .shutterbar{padding-top:10px;padding-bottom:max(20px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:10px}
 .shutter{width:84px;height:84px;border-radius:50%;border:6px solid #fff;background:var(--orange);cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:transform .1s}
@@ -1146,7 +1147,8 @@ booth(){
           <div class="seg" role="radiogroup">
             <button type="button" data-mode="0" class="${!S.realPhoto?'sel':''}" role="radio" aria-checked="${!S.realPhoto}">${T('插畫替身','Cartoon')}</button>
             <button type="button" data-mode="1" class="${S.realPhoto?'sel':''}" role="radio" aria-checked="${S.realPhoto}">${T('手機相機','Phone camera')}</button>
-          </div></div>
+          </div>
+          <p class="camnote">${T('若選擇手機相機，照片不會出現在後台收集；若擔心的話，可使用插畫替身體驗。','If you use your phone camera, your photos are never sent to the back office. If you’d rather not, use the cartoon option.')}</p></div>
       </div>
     </div>
     <div class="shutterbar">
