@@ -86,6 +86,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .stbtn i{width:8px;height:8px;border-radius:50%;background:var(--orange);display:block}
 .stbtn.done{background:#FFF1E8;border-color:var(--orange)}
 .stbtn.done i{background:var(--green)}
+.stbtn i.num,.lbl3 .c i.num{width:18px;height:18px;display:flex;align-items:center;justify-content:center;color:#fff;font:900 11px var(--mono);font-style:normal}
+.lbl3 .c i.num{width:19px;height:19px}
+.stbtn.cash i.num{color:var(--navy)}
+.stampslot{flex-direction:column;gap:0}
+.stampslot .sn{font:900 11px var(--mono);line-height:1}
 .stbtn.cash{background:var(--navy);color:#fff;border-color:var(--navy)}
 .stations.pinned{overflow:visible}
 .journeycta{flex:1;display:flex;align-items:center;gap:10px;height:54px;padding:0 14px;border:none;background:var(--orange);color:var(--navy);font:900 16px var(--sans);cursor:pointer;text-align:left;animation:ctaGlow 1.8s ease-in-out infinite}
@@ -474,6 +479,7 @@ const STAMPS = [
   {key:'booth', short:['四格','Photo'], name:['麗文四格拍貼機','Liwen Photo Booth'], title:['四格拍貼機','Photo Booth'], en:'PHOTO BOOTH', teaser:['挑一個相框，跟朋友拍下這學期。','Pick a frame and capture this semester with friends.'], bg:'#FFD23F', ink:'#1F2A44'},
   {key:'merch', short:['周邊','Merch'], name:['限定周邊','Limited Merch'], title:['設計大賽限定周邊','Design Award Merch'], en:'DESIGN AWARD', teaser:['學生投稿、App 票選，冠軍量產上架。','Students submit, the app votes, the winner goes into production.'], bg:'#2F6F62', ink:'#ffffff'}
 ];
+const stationNo = key => STAMPS.findIndex(s=>s.key===key)+1;
 const STAMP = Object.fromEntries(STAMPS.map(s=>[s.key,s]));
 
 /* ================= settings ================= */
@@ -851,7 +857,7 @@ function buildLabels(){
   const box=$('lbls'); box.innerHTML='';
   LBL=POIS.map(p=>{
     const b=document.createElement('button'); b.type='button'; b.className='lbl3'+(p.exp?' exp':'');
-    b.innerHTML=`<span class="c"><i style="background:${p.dot}"></i>${esc(tr(p.label))} <small></small></span><span class="stem"></span>`;
+    b.innerHTML=`<span class="c">${p.exp&&stationNo(p.exp)?`<i class="num" style="background:${p.dot}">${stationNo(p.exp)}</i>`:`<i style="background:${p.dot}"></i>`}${esc(tr(p.label))} <small></small></span><span class="stem"></span>`;
     b.setAttribute('aria-label',T('走到','Walk to ')+tr(p.label));
     b.addEventListener('click',e=>{ e.stopPropagation(); walkTo(p); });
     box.appendChild(b); return {p,el:b,dist:b.querySelector('small')};
@@ -1006,12 +1012,12 @@ function defaultMsg(){
 function renderMapUI(){
   const ok=build3D();
   if(!ok && !$('nogl')){ const d=document.createElement('div'); d.className='nogl'; d.id='nogl'; d.textContent=T('這台裝置無法顯示 3D 店內畫面。請用下方按鈕前往各站。','This device can’t show the 3D store. Use the buttons below to visit each station.'); mapbox.appendChild(d); $('joy').hidden=true; $('lookhint').hidden=true; $('minimap').hidden=true; }
-  $('passport').innerHTML=STAMPS.map(s=>`<span class="stampslot${S.stamps[s.key]?' on':''}${S.newStamp===s.key?' new':''}" title="${esc(tr(s.name))}">${esc(tr(s.short))}</span>`).join('');
+  $('passport').innerHTML=STAMPS.map(s=>`<span class="stampslot${S.stamps[s.key]?' on':''}${S.newStamp===s.key?' new':''}" title="${esc(tr(s.name))}"><b class="sn">${STAMPS.indexOf(s)+1}</b>${esc(tr(s.short))}</span>`).join('');
   S.newStamp=null;
   const allDone=STAMPS.every(s=>S.stamps[s.key]);
   $('stations').classList.toggle('pinned',allDone);
   if(allDone) $('stations').innerHTML=`<button type="button" class="journeycta" data-poi="cashier"><span class="seal" aria-hidden="true">4/4</span><span>${T('集滿 4 章！領取你的麗文足跡','All 4 stamps! Get your Liwen Journey')}</span><b aria-hidden="true">→</b></button>`;
-  else $('stations').innerHTML=STAMPS.map(s=>`<button type="button" class="stbtn${S.stamps[s.key]?' done':''}" data-poi="${s.key}"><i></i>${esc(tr(s.name))}</button>`).join('')+`<button type="button" class="stbtn cash" data-poi="cashier"><i></i>${T('收銀台・領足跡','Cashier · Journey')}</button>`;
+  else $('stations').innerHTML=STAMPS.map((s,i)=>`<button type="button" class="stbtn${S.stamps[s.key]?' done':''}" data-poi="${s.key}"><i class="num">${i+1}</i>${esc(tr(s.name))}</button>`).join('')+`<button type="button" class="stbtn cash" data-poi="cashier"><i></i>${T('收銀台・領足跡','Cashier · Journey')}</button>`;
   $('stations').querySelectorAll('[data-poi]').forEach(b=>b.onclick=()=>walkTo(POI[b.dataset.poi]));
   applyStaticLang(); if(R) buildLabels(); nearPoi=null; $('enter').hidden=true; defaultMsg();
   requestAnimationFrame(resize3D);
@@ -1083,7 +1089,7 @@ chapter(){
   const ch=S.chapter, next={workshop:'w1',desk:'desk',booth:'booth',merch:'merch'}[ch.key];
   view.innerHTML=`
   <button type="button" class="scene chapter" style="background:${ch.bg};color:${ch.ink}" id="ch">
-    <span class="k">STATION</span>
+    <span class="k">STATION ${stationNo(ch.key)} / 4</span>
     <span class="no">${esc(ch.en)}</span>
     <span class="t">${esc(tr(ch.title))}</span>
     <span class="s">${esc(tr(ch.teaser))}</span>
