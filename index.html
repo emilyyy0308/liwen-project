@@ -76,6 +76,19 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .lookhint{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:22px;z-index:3;font-size:12px;color:#fff;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none;text-align:right;line-height:1.5}
 .enter{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);z-index:4;height:52px;padding:0 22px;border:none;background:var(--orange);color:var(--navy);font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.3);white-space:nowrap;animation:rise .3s both}
 .coachbox .gt{margin:-4px 0 0;font-size:22px;font-weight:900;color:#fff}
+.tour{position:absolute;inset:0;z-index:45;pointer-events:none}
+.tour .spot{position:absolute;border:3px solid var(--orange);border-radius:10px;box-shadow:0 0 0 9999px rgba(10,14,24,.72);transition:top .3s,left .3s,width .3s,height .3s;animation:spotPulse 1.6s ease-in-out infinite}
+@keyframes spotPulse{0%,100%{outline:0 solid rgba(242,107,33,.5)}50%{outline:6px solid rgba(242,107,33,0)}}
+.tbubble{position:absolute;left:16px;right:16px;pointer-events:auto;background:var(--cream);padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 14px 40px rgba(0,0,0,.4);animation:rise .3s both}
+.tbubble .th{display:flex;align-items:center;gap:8px}
+.tbubble .tn{font:700 11px var(--mono);letter-spacing:1.5px;color:#C0612B}
+.tbubble .th b{font-size:16px;font-weight:900}
+.tbubble .tskip{margin-left:auto;border:none;background:none;color:var(--muted);font-size:13px;cursor:pointer;padding:4px}
+.tbubble p{margin:0;display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.55;font-weight:500}
+.tbubble p .cn{flex-shrink:0;width:24px;height:24px;border-radius:50%;background:var(--orange);color:var(--navy);display:flex;align-items:center;justify-content:center;font:900 12px var(--mono)}
+.tbubble .tact{display:flex;align-items:center;gap:10px}
+.tbubble .thint{font-size:12px;color:var(--muted);flex:1}
+.tbubble .tnext{margin-left:auto;height:42px;padding:0 18px;border:none;background:var(--orange);color:var(--navy);font:900 15px var(--sans);cursor:pointer}
 .coach.guide{z-index:50;position:absolute;background:rgba(10,14,24,.94)}
 .xbar .xr{display:flex;gap:6px}
 #guideBtn{width:36px;padding:0!important;font:900 16px var(--mono)}
@@ -588,7 +601,44 @@ const GUIDES={
          ['回答你有多願意購買（1–7 分）；選 1–3 分會請你寫原因。','Rate how willing you are to buy it (1–7); if you pick 1–3, tell us why.'],
          ['小劇場：勾選你會幫朋友宣傳的管道（可複選），再按「完成，蓋章」。','Mini scene: tick the channels you’d use to promote a friend (any number), then tap “Done · Get stamp”.']]
 };
+/* ---------- Dream Desk spotlight tour ---------- */
+const DESK_TOUR=[{sel:'.deskart svg'},{sel:'.devcard .svcs'},{sel:'#deskQs'}];
+function startDeskTour(){ S.guideSeen=S.guideSeen||{}; S.guideSeen.desk=true; S.deskTour=0; renderTour(); }
+function endDeskTour(){ S.deskTour=null; removeTour(); }
+function removeTour(){ const t=$('tour'); if(t) t.remove(); }
+function renderTour(){
+  removeTour();
+  if(S.scene!=='desk'||S.deskTour===null||S.deskTour===undefined) return;
+  if(S.deskTour===1 && S.dView===null){ S.dView=1; if(!S.devViewed.includes(1)) S.devViewed.push(1); render(); return; }
+  const step=S.deskTour, target=view.querySelector(DESK_TOUR[step].sel); if(!target) return;
+  const sc=view.querySelector('.desk');
+  if(step===0) sc.scrollTop=0; else target.scrollIntoView({block:'center'});
+  const t=document.createElement('div'); t.className='tour'; t.id='tour';
+  const last=step===DESK_TOUR.length-1;
+  t.innerHTML=`<div class="spot"></div>
+    <div class="tbubble" role="dialog" aria-live="polite">
+      <div class="th"><span class="tn">${step+1} / ${DESK_TOUR.length}</span>${step===0?`<b>${esc(tr(GUIDE_TITLES.desk))}</b>`:''}<button type="button" class="tskip" id="tourSkip">${T('略過','Skip')}</button></div>
+      <p><span class="cn">${step+1}</span>${esc(tr(GUIDES.desk[step]))}</p>
+      <div class="tact">${step<2?`<span class="thint">${step===0?T('點亮起來的設備，或按「下一步」','Tap a highlighted device, or tap Next'):T('點一個按鈕看示意，或按「下一步」','Tap a button to see the demo, or tap Next')}</span>`:''}<button type="button" class="tnext" id="tourNext">${last?T('開始作答','Start answering'):T('下一步','Next')}</button></div>
+    </div>`;
+  stage.appendChild(t);
+  t.querySelector('#tourNext').onclick=()=>{ sfx.tap(); if(last) endDeskTour(); else { S.deskTour++; renderTour(); } };
+  t.querySelector('#tourSkip').onclick=()=>{ sfx.tap(); endDeskTour(); };
+  positionTour();
+  sc.addEventListener('scroll',positionTour,{passive:true});
+}
+function positionTour(){
+  const t=$('tour'); if(!t||S.deskTour===null||S.deskTour===undefined) return;
+  const target=view.querySelector(DESK_TOUR[S.deskTour].sel); if(!target){ t.remove(); return; }
+  const sr=stage.getBoundingClientRect(), r=target.getBoundingClientRect(), pad=6;
+  const top=Math.max(0,r.top-sr.top-pad), left=Math.max(4,r.left-sr.left-pad), w=Math.min(sr.width-8,r.width+pad*2), h=r.height+pad*2;
+  const spot=t.querySelector('.spot'); Object.assign(spot.style,{top:top+'px',left:left+'px',width:w+'px',height:h+'px'});
+  const b=t.querySelector('.tbubble'), bh=b.offsetHeight, below=top+h+12, above=top-bh-12;
+  b.style.top=(below+bh<sr.height-8?below:Math.max(8,above))+'px';
+}
+window.addEventListener('resize',positionTour);
 function showGuide(key){
+  if(key==='desk'){ startDeskTour(); return; }
   if(!GUIDES[key]||$('guide')) return;
   S.guideSeen=S.guideSeen||{}; S.guideSeen[key]=true;
   const st=STAMP[key], g=document.createElement('div'); g.className='coach guide'; g.id='guide'; g.setAttribute('role','dialog'); g.setAttribute('aria-modal','true'); g.setAttribute('aria-label',T('關卡指引','Station guide'));
@@ -633,6 +683,7 @@ function render(){
   SCENES[S.scene]();
   bindXbar();
   const gk=STATION_OF_SCENE[S.scene]; if(gk && !(S.guideSeen&&S.guideSeen[gk])) showGuide(gk);
+  if(S.scene==='desk' && S.deskTour!==null && S.deskTour!==undefined) requestAnimationFrame(renderTour); else removeTour();
 }
 function backToMap(){ go('map'); }
 function finishStation(key){
@@ -1207,7 +1258,7 @@ desk(){
         ${sel!==null?`<div class="devcard"><span class="nm">${esc(tr(DEVICES[sel].name))}</span><span class="ln">${esc(tr(DEVICES[sel].line))}</span><div class="svcs">${DSVC.map((x,i)=>i===1?'':`<button type="button" data-svc="${i}" class="${(S.devFx[sel]||[]).includes(i)?'seen':''}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#F26B21"/><path d="M10 8 L16 12 L10 16Z" fill="#fff"/></svg>${esc(tr(x))}</button>`).join('')}</div></div>`:`<p style="margin:0;font-size:13px;color:var(--muted)">${T('也可以直接點下面的名稱。','Or tap a name below.')}</p>`}
         <div class="opts grid2">${DEVICES.map((d,i)=>`<button type="button" class="opt${sel===i?' sel':''}" data-view="${i}">${esc(tr(d.name))}</button>`).join('')}</div>
       </div>
-      <div class="section"><h2 class="qh small">${T('在書局買 3C，你會？','Buying tech at a bookstore, you would…')}</h2>${optList(DBUY,S.dBuy,'dBuy')}</div>
+      <div class="section" id="deskQs"><h2 class="qh small">${T('在書局買 3C，你會？','Buying tech at a bookstore, you would…')}</h2>${optList(DBUY,S.dBuy,'dBuy')}</div>
       <div class="section"><h2 class="qh small">${T('哪個服務最吸引你？','Which service appeals to you most?')}</h2>${optList(SVCQ,S.dSvc,'dSvc','grid3',o=>esc(tr(o.label)))}
         ${S.dSvc===2?`<label class="otherin" for="svcOther"><span>${T('其他想要的服務：','Other services you’d like:')}</span><input id="svcOther" type="text" maxlength="100" autocomplete="off" placeholder="${T('例如：維修收送、分期付款、教學課程','e.g. repair drop-off, installments, how-to classes')}" value="${esc(S.dSvcOther)}"></label>`:''}</div>
       <div class="section"><h2 class="qh small">${T('夢想書桌體驗是否會增加你的購物意願？','Does the Dream Desk experience make you more likely to buy?')}</h2>${likertHTML('dBoost')}</div>
@@ -1215,9 +1266,9 @@ desk(){
     <div class="bottom gutter" style="position:sticky;bottom:0"><button type="button" class="cta" id="next" ${deskOk()?'':'disabled'}>${T('完成，蓋章','Done · Get stamp')}</button></div>
   </section>`;
   const sc=view.querySelector('.desk'); if(S._deskScroll) sc.scrollTop=S._deskScroll;
-  const pickDev=i=>{ S._deskScroll=sc.scrollTop; S.dView=i; S.deskLog.push({d:i}); sfx.pick(); buzz(10); render(); };
+  const pickDev=i=>{ S._deskScroll=sc.scrollTop; S.dView=i; S.deskLog.push({d:i}); if(S.deskTour===0) S.deskTour=1; sfx.pick(); buzz(10); render(); };
   view.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>pickDev(+b.dataset.view));
-  view.querySelectorAll('[data-svc]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.svc; if(!S.svcTried.includes(i)) S.svcTried.push(i); S.deskLog.push({d:sel,f:i}); const fx=S.devFx[sel]||(S.devFx[sel]=[]); if(!fx.includes(i)) fx.push(i); b.classList.add('seen'); playSvcFx(i); });
+  view.querySelectorAll('[data-svc]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.svc; if(!S.svcTried.includes(i)) S.svcTried.push(i); S.deskLog.push({d:sel,f:i}); if(S.deskTour===1) S.deskTour=2; const fx=S.devFx[sel]||(S.devFx[sel]=[]); if(!fx.includes(i)) fx.push(i); b.classList.add('seen'); playSvcFx(i); });
   view.querySelectorAll('[data-dev]').forEach(g=>{ g.addEventListener('click',()=>pickDev(+g.dataset.dev)); g.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pickDev(+g.dataset.dev); } }); });
   bindOpts(k=>{ if((k==='dSvc'&&(S.dSvc===2)!==!!view.querySelector('#svcOther'))){ S._deskScroll=sc.scrollTop; render(); if(k==='dSvc'&&S.dSvc===2){ const o=view.querySelector('#svcOther'); try{ o.focus({preventScroll:true}); }catch(e){} } return; } likertPick(k); view.querySelector('#next').disabled=!deskOk(); });
   const oth=view.querySelector('#svcOther'); if(oth) oth.addEventListener('input',()=>{ S.dSvcOther=oth.value.trim().slice(0,100); view.querySelector('#next').disabled=!deskOk(); });
@@ -1492,7 +1543,7 @@ function deviceArt(i){
   return {frame:'<rect x="44" y="16" width="152" height="96" rx="5" fill="#1F2A44"/><rect x="112" y="112" width="16" height="12" fill="#3A3A3A"/><rect x="96" y="122" width="48" height="5" fill="#3A3A3A"/>', scr:[50,22,140,84]};
 }
 function playSvcFx(i){
-  const old=stage.querySelector('.svcfx'); if(old) old.remove();
+  const old=stage.querySelector('.svcfx'); if(old) old.remove(); removeTour();
   const dev=S.dView!==null?tr(DEVICES[S.dView].name):'';
   let art='', cap='', sub='', k='';
   const A=(name,delay,dur)=>`class="a" style="animation-name:${name};animation-delay:${delay}s;animation-duration:${dur||.45}s"`;
@@ -1547,7 +1598,7 @@ function playSvcFx(i){
   const ov=document.createElement('div'); ov.className='svcfx'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-label',cap);
   ov.innerHTML=`<div class="fxcard"><span class="k">${k}</span><svg class="fx" viewBox="0 0 240 150" aria-hidden="true">${art}</svg><div class="fxcap">${esc(cap)}</div><div class="fxsub">${esc(sub)}</div><div class="fxbar"><i></i></div></div>`;
   stage.appendChild(ov); buzz(15);
-  const close=()=>{ if(!ov.isConnected) return; ov.classList.add('out'); setTimeout(()=>ov.remove(),300); };
+  const close=()=>{ if(!ov.isConnected) return; ov.classList.add('out'); setTimeout(()=>{ ov.remove(); if(S.scene==='desk') renderTour(); },300); };
   ov.addEventListener('click',close);
   setTimeout(close,3300);
 }
