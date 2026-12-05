@@ -489,7 +489,7 @@ let S;
 function fresh(){
   S = {scene:'intro', stamps:{}, newStamp:null,
        wIntent:null, wPay:null,
-       dItem:null, dBuy:null, dSvc:null, dSvcOther:'', dBoost:null, svcTried:[], devViewed:[], devFx:{},
+       dItem:null, dView:null, dWant:[], dBuy:null, dSvc:null, dSvcOther:'', dBoost:null, svcTried:[], devViewed:[], devFx:{},
        theme:0, shots:[], realPhoto:false, bLk:null,
        champLk:null, champWhy:'', promo:[], promoOther:'', age:null, pDeg:null, pGrade:null, pCities:[], pCityOther:'', profileDone:false,
        startedAt:Date.now(), saved:null, busy:false, visited:{}};
@@ -1100,7 +1100,7 @@ w3(){
 },
 
 desk(){
-  const sel=S.dItem;
+  const sel=S.dView;
   if(sel!==null && !S.devViewed.includes(sel)) S.devViewed.push(sel);
   const dev=(i,inner,tx,ty)=>`<g class="dev${sel===i?' sel':''}" data-dev="${i}" role="button" tabindex="0" aria-label="${esc(tr(DEVICES[i].name))}">${inner}<g class="tag"><rect x="${tx}" y="${ty}" width="${tagW(tr(DEVICES[i].name))}" height="26" rx="13"/><text x="${tx+9}" y="${ty+18}">${esc(tr(DEVICES[i].name))}</text></g></g>`;
   function tagW(t){ let w=0; for(const ch of t) w+=/[\u2E80-\u9FFF\uFF00-\uFFEF]/.test(ch)?14:8.4; return Math.round(w+18); }
@@ -1123,10 +1123,14 @@ desk(){
     </div>
     <div class="gutter" style="display:flex;flex-direction:column;gap:6px;padding-bottom:8px">
       <div class="section">
-        <h2 class="qh">${T('點書桌上的一件，你最想先試用哪一件？','Tap something on the desk. Which would you try first?')}</h2>
+        <h2 class="qh">${T('點書桌上的設備，看看介紹和功能','Tap the gear on the desk to see what it does')}</h2>
         ${sel!==null?`<div class="devcard"><span class="nm">${esc(tr(DEVICES[sel].name))}</span><span class="ln">${esc(tr(DEVICES[sel].line))}</span><div class="svcs">${DSVC.map((x,i)=>i===1?'':`<button type="button" data-svc="${i}" class="${(S.devFx[sel]||[]).includes(i)?'seen':''}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#F26B21"/><path d="M10 8 L16 12 L10 16Z" fill="#fff"/></svg>${esc(tr(x))}</button>`).join('')}</div></div>`:`<p style="margin:0;font-size:13px;color:var(--muted)">${T('也可以直接點下面的名稱。','Or tap a name below.')}</p>`}
-        ${optList(DEVICES,sel,'dItem','grid2',d=>esc(tr(d.name)))}
+        <div class="opts grid2">${DEVICES.map((d,i)=>`<button type="button" class="opt${sel===i?' sel':''}" data-view="${i}">${esc(tr(d.name))}</button>`).join('')}</div>
       </div>
+      <div class="section" id="wantSec"><h2 class="qh small">${T('你想試用哪些？','Which would you like to try?')} <span class="multi">${T('（可複選）','(select all that apply)')}</span></h2>
+        <div class="checks" role="group">${DEVICES.map((d,i)=>`<button type="button" class="chk${S.dWant.includes(i)?' sel':''}" role="checkbox" aria-checked="${S.dWant.includes(i)}" data-want="${i}"><i aria-hidden="true"></i><span>${esc(tr(d.name))}</span></button>`).join('')}</div></div>
+      ${S.dWant.length>1?`<div class="section"><h2 class="qh small">${T('其中最想先試用哪一件？','Which one would you try first?')}</h2>
+        <div class="opts grid2" role="radiogroup">${S.dWant.slice().sort().map(i=>`<button type="button" class="opt${S.dItem===i?' sel':''}" role="radio" aria-checked="${S.dItem===i}" data-k="dItem" data-i="${i}">${esc(tr(DEVICES[i].name))}</button>`).join('')}</div></div>`:''}
       <div class="section"><h2 class="qh small">${T('在書局買 3C，你會？','Buying tech at a bookstore, you would…')}</h2>${optList(DBUY,S.dBuy,'dBuy')}</div>
       <div class="section"><h2 class="qh small">${T('哪個服務最吸引你？','Which service appeals to you most?')}</h2>${optList(SVCQ,S.dSvc,'dSvc','grid3',o=>esc(tr(o.label)))}
         ${S.dSvc===2?`<label class="otherin" for="svcOther"><span>${T('其他想要的服務：','Other services you’d like:')}</span><input id="svcOther" type="text" maxlength="100" autocomplete="off" placeholder="${T('例如：維修收送、分期付款、教學課程','e.g. repair drop-off, installments, how-to classes')}" value="${esc(S.dSvcOther)}"></label>`:''}</div>
@@ -1135,10 +1139,15 @@ desk(){
     <div class="bottom gutter" style="position:sticky;bottom:0"><button type="button" class="cta" id="next" ${deskOk()?'':'disabled'}>${T('完成，蓋章','Done · Get stamp')}</button></div>
   </section>`;
   const sc=view.querySelector('.desk'); if(S._deskScroll) sc.scrollTop=S._deskScroll;
-  const pickDev=i=>{ S._deskScroll=sc.scrollTop; S.dItem=i; sfx.pick(); buzz(10); render(); };
+  const pickDev=i=>{ S._deskScroll=sc.scrollTop; S.dView=i; sfx.pick(); buzz(10); render(); };
+  view.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>pickDev(+b.dataset.view));
+  view.querySelectorAll('[data-want]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.want, on=!S.dWant.includes(i);
+    S.dWant=on?S.dWant.concat(i):S.dWant.filter(x=>x!==i);
+    if(S.dWant.length===1) S.dItem=S.dWant[0]; else if(!S.dWant.includes(S.dItem)) S.dItem=null;
+    S._deskScroll=sc.scrollTop; sfx.pick(); buzz(8); render(); });
   view.querySelectorAll('[data-svc]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.svc; if(!S.svcTried.includes(i)) S.svcTried.push(i); const fx=S.devFx[sel]||(S.devFx[sel]=[]); if(!fx.includes(i)) fx.push(i); b.classList.add('seen'); playSvcFx(i); });
   view.querySelectorAll('[data-dev]').forEach(g=>{ g.addEventListener('click',()=>pickDev(+g.dataset.dev)); g.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pickDev(+g.dataset.dev); } }); });
-  bindOpts(k=>{ if(k==='dItem'||(k==='dSvc'&&(S.dSvc===2)!==!!view.querySelector('#svcOther'))){ S._deskScroll=sc.scrollTop; render(); if(k==='dSvc'&&S.dSvc===2){ const o=view.querySelector('#svcOther'); try{ o.focus({preventScroll:true}); }catch(e){} } return; } likertPick(k); view.querySelector('#next').disabled=!deskOk(); });
+  bindOpts(k=>{ if((k==='dSvc'&&(S.dSvc===2)!==!!view.querySelector('#svcOther'))){ S._deskScroll=sc.scrollTop; render(); if(k==='dSvc'&&S.dSvc===2){ const o=view.querySelector('#svcOther'); try{ o.focus({preventScroll:true}); }catch(e){} } return; } likertPick(k); view.querySelector('#next').disabled=!deskOk(); });
   const oth=view.querySelector('#svcOther'); if(oth) oth.addEventListener('input',()=>{ S.dSvcOther=oth.value.trim().slice(0,100); view.querySelector('#next').disabled=!deskOk(); });
   view.querySelector('#next').onclick=()=>{ if(deskOk()){ S._deskScroll=0; finishStation('desk'); } };
 },
@@ -1318,7 +1327,7 @@ end(){
       ${strip?`<img class="strip" alt="${esc(T(tr(th.name)+'相框四格拍貼',tr(th.name)+' photo strip'))}" src="${strip.toDataURL('image/jpeg',.88)}">`:`<div class="nostrip">${T('這次沒拍四格','No photo strip this time')}</div>`}
       <div class="sum d2">
         <div><span class="k">${T('創意工作坊','CREATIVE WORKSHOP')}</span>${S.wIntent!==null?`<b>${T('參加意願 ','Interest ')}${S.wIntent}/7 · ${esc(tr(LIKERT[S.wIntent-1]))}</b>${T('最高願付 ','Max pay ')}${S.wPay!==null?esc(nt(S.wPay)):T('未填','—')}`:L()}</div><hr>
-        <div><span class="k">${T('夢想書桌','DREAM DESK')}</span>${S.dItem!==null?`<b>${T('最想試用 ','Would try: ')}${esc(tr(DEVICES[S.dItem].name))}</b>${esc(tr(DBUY[S.dBuy]))}${S.dSvc!==null?' · '+esc(S.dSvc===2?(S.dSvcOther||tr(SVCQ[2].label)):tr(SVCQ[S.dSvc].label)):''}${S.dBoost!==null?'<br>'+T('購物意願提升 ','Buying boost ')+S.dBoost+'/7 · '+esc(tr(LIKERT_BOOST[S.dBoost-1])):''}`:L()}</div><hr>
+        <div><span class="k">${T('夢想書桌','DREAM DESK')}</span>${S.dItem!==null?`<b>${T('最想試用 ','Top pick: ')}${esc(tr(DEVICES[S.dItem].name))}</b>${S.dWant.length>1?T('想試用：','Would try: ')+esc(S.dWant.slice().sort().map(i=>tr(DEVICES[i].name)).join(T('、',', ')))+'<br>':''}${esc(tr(DBUY[S.dBuy]))}${S.dSvc!==null?' · '+esc(S.dSvc===2?(S.dSvcOther||tr(SVCQ[2].label)):tr(SVCQ[S.dSvc].label)):''}${S.dBoost!==null?'<br>'+T('購物意願提升 ','Buying boost ')+S.dBoost+'/7 · '+esc(tr(LIKERT_BOOST[S.dBoost-1])):''}`:L()}</div><hr>
         <div><span class="k">${T('四格拍貼機','PHOTO BOOTH')}</span>${S.bLk!==null?`<b>${esc(T(tr(th.name)+'相框',tr(th.name)+' frame'))}</b>${T('使用意願 ','Would use ')}${S.bLk}/7 · ${esc(tr(LIKERT[S.bLk-1]))}`:L()}</div><hr>
         <div><span class="k">${T('限定周邊','LIMITED MERCH')}</span>${S.champLk!==null?`<b>${T('書籤組購買意願 ','Bookmark set: interest ')}${S.champLk}/7 · ${esc(tr(LIKERT[S.champLk-1]))}</b>${S.champLk<=3&&S.champWhy?T('原因：','Reason: ')+esc(S.champWhy)+'<br>':''}${S.promo.length?T('幫朋友宣傳：','Promote via: ')+esc(S.promo.map(c=>c==='other'&&S.promoOther?S.promoOther:promoLabel(c)).join(T('、',', '))):''}`:L()}</div>
       </div>
@@ -1412,11 +1421,11 @@ function deviceArt(i){
 }
 function playSvcFx(i){
   const old=stage.querySelector('.svcfx'); if(old) old.remove();
-  const dev=S.dItem!==null?tr(DEVICES[S.dItem].name):'';
+  const dev=S.dView!==null?tr(DEVICES[S.dView].name):'';
   let art='', cap='', sub='', k='';
   const A=(name,delay,dur)=>`class="a" style="animation-name:${name};animation-delay:${delay}s;animation-duration:${dur||.45}s"`;
   if(i===0){
-    const d=deviceArt(S.dItem??1), [x,y,w,h]=d.scr;
+    const d=deviceArt(S.dView??1), [x,y,w,h]=d.scr;
     k='HANDS-ON TRIAL';
     cap=T(dev+' 開機囉！直接摸摸看','Powering on the '+dev+'. Go ahead, try it!');
     sub=T('夢想書桌上的機器都能實機試用','Everything on the Dream Desk is ready to try');
@@ -1470,7 +1479,7 @@ function playSvcFx(i){
   ov.addEventListener('click',close);
   setTimeout(close,3300);
 }
-const deskOk=()=>S.dItem!==null&&S.dBuy!==null&&S.dBoost!==null&&!(S.dSvc===2&&!S.dSvcOther);
+const deskOk=()=>S.dWant.length>0&&S.dItem!==null&&S.dBuy!==null&&S.dBoost!==null&&!(S.dSvc===2&&!S.dSvcOther);
 function likertPick(k){ const pk=view.querySelector('#'+k+'Pick'); if(pk&&S[k]&&LIKERTS[k]) pk.innerHTML=`${S[k]} / 7 · <b>${esc(tr(LIKERTS[k][S[k]-1]))}</b>`; }
 function likertHTML(key){
   const v=S[key], LK=LIKERTS[key];
@@ -1537,7 +1546,7 @@ camInput.addEventListener('change',()=>{
 async function saveResponse(){
   if(S.saved) return S.saved;
   const rec={ store:'陽明交大店', lang:LANG, stamps:STAMPS.filter(s=>S.stamps[s.key]).map(s=>s.key),
-    wIntent:S.wIntent, wPay:S.wPay, dItem:S.dItem, dBuy:S.dBuy, dSvc2:S.dSvc!==null?SVCQ[S.dSvc].code:null, dSvcOther:S.dSvc===2?S.dSvcOther:'', dBoost:S.dBoost, svcTried:S.svcTried.slice().sort(), devViewed:S.devViewed.slice(), devFx:Object.fromEntries(Object.entries(S.devFx).map(([k,v])=>[k,v.slice().sort()])),
+    wIntent:S.wIntent, wPay:S.wPay, dItem:S.dItem, dWant:S.dWant.slice().sort(), dBuy:S.dBuy, dSvc2:S.dSvc!==null?SVCQ[S.dSvc].code:null, dSvcOther:S.dSvc===2?S.dSvcOther:'', dBoost:S.dBoost, svcTried:S.svcTried.slice().sort(), devViewed:S.devViewed.slice(), devFx:Object.fromEntries(Object.entries(S.devFx).map(([k,v])=>[k,v.slice().sort()])),
     theme:S.shots.length?S.theme:null, realPhoto:S.realPhoto, bLk:S.bLk, champLk:S.champLk, champWhy:S.champLk!==null&&S.champLk<=3?S.champWhy:'', promo:S.promo.slice(), promoOther:S.promo.includes('other')?S.promoOther:'',
     age:S.age, degree:S.pDeg!==null?DEGREES[S.pDeg].code:null, grade:S.pGrade!==null?S.pGrade+1:null, cities:S.pCities.map(c=>c==='__other'?S.pCityOther:c).filter(Boolean),
     seconds:Math.round((Date.now()-S.startedAt)/1000), at:new Date().toISOString() };
@@ -1664,7 +1673,9 @@ function drawResults(){
     <p class="hint">${T('作答語言','Answer language')}: ${T('中文','Chinese')} ${langN('zh')} · ${T('英文','English')} ${langN('en')}</p>
     ${n?profileStats(rows):''}
     ${n?[likertDist(T('文創工作坊參加意願（1–7）','Willingness to join a workshop (1–7)'),'wIntent'),numDist(T('手帳工作坊最高願付（自填）','Max pay for journaling workshop (typed)'),'wPay',[['NT$0–149',0,149],['NT$150–249',150,249],['NT$250–349',250,349],['NT$350–449',350,449],['NT$450'+up,450,Infinity]]),
-      dist(T('夢想書桌：最想試用','Dream Desk: would try first'),'dItem',DEVICES,d=>tr(d.name)),dist(T('在書局買 3C','Buying tech at the bookstore'),'dBuy',DBUY),(()=>{ const code=r=>r.dSvc2||(Number.isInteger(r.dSvc)?SVC_OLD[r.dSvc]:null); const t=rows.filter(r=>code(r)), k=t.length;
+      (()=>{ const t=rows.filter(r=>Array.isArray(r.dWant)&&r.dWant.length), k=t.length; if(!k) return ''; const c=DEVICES.map((_,i)=>t.filter(r=>r.dWant.includes(i)).length), max=Math.max(1,...c);
+        return '<div class="qtitle">'+T('夢想書桌：想試用哪些（複選）','Dream Desk: would like to try (multi)')+'<span style="font-weight:500;color:var(--muted)"> · '+k+T(' 人回答',' answered')+'</span></div><div class="dist">'+DEVICES.map((d,i)=>'<div class="r"><span class="l">'+esc(tr(d.name))+'</span><span class="b"><i style="width:'+(c[i]/max*100)+'%"></i></span><span class="n">'+c[i]+' · '+Math.round(c[i]/k*100)+'%</span></div>').join('')+'</div>'; })(),
+      dist(T('夢想書桌：最想先試用','Dream Desk: top pick'),'dItem',DEVICES,d=>tr(d.name)),dist(T('在書局買 3C','Buying tech at the bookstore'),'dBuy',DBUY),(()=>{ const code=r=>r.dSvc2||(Number.isInteger(r.dSvc)?SVC_OLD[r.dSvc]:null); const t=rows.filter(r=>code(r)), k=t.length;
         const codes=['try','app','other'].concat(t.some(r=>code(r)==='scan')?['scan']:[]);
         const c=codes.map(cd=>t.filter(r=>code(r)===cd).length), max=Math.max(1,...c);
         const others=t.filter(r=>r.dSvcOther).map(r=>r.dSvcOther).slice(-30).reverse();
@@ -1701,12 +1712,12 @@ function drawResults(){
 
 /* ================= export rows (CSV and Google Sheet use the same columns) ================= */
 function exportHead(){
-  return LANG==='en'?['Time','Language','Stamps','Workshop interest (1-7)','Max pay (workshop)','Would try','Buying tech','Service','Other service','Buying boost (1-7)','Animations opened','Devices viewed',...DEVICES.map(d=>d.name[1]+' · features tried'),'Frame','Real photo','Photo booth (1-7)','Bookmark interest (1-7)','Bookmark reason','Promote via','Other channel','Age','Degree','Year','City / county','Seconds']
-    :['時間','作答語言','集章數','工作坊參加意願(1-7)','工作坊最高願付','最想試用','在書局買3C','最吸引服務','其他想要的服務','購物意願提升(1-7)','看過的服務動畫','看過的設備',...DEVICES.map(d=>d.name[0]+'・體驗功能'),'相框','真實照片','拍貼機使用意願(1-7)','書籤組購買意願(1-7)','書籤組不買原因','宣傳管道','其他宣傳管道','年齡','學位','年級','主要活動區域(縣市)','完成秒數'];
+  return LANG==='en'?['Time','Language','Stamps','Workshop interest (1-7)','Max pay (workshop)','Top pick to try','Would like to try','Buying tech','Service','Other service','Buying boost (1-7)','Animations opened','Devices viewed',...DEVICES.map(d=>d.name[1]+' · features tried'),'Frame','Real photo','Photo booth (1-7)','Bookmark interest (1-7)','Bookmark reason','Promote via','Other channel','Age','Degree','Year','City / county','Seconds']
+    :['時間','作答語言','集章數','工作坊參加意願(1-7)','工作坊最高願付','最想試用','想試用哪些','在書局買3C','最吸引服務','其他想要的服務','購物意願提升(1-7)','看過的服務動畫','看過的設備',...DEVICES.map(d=>d.name[0]+'・體驗功能'),'相框','真實照片','拍貼機使用意願(1-7)','書籤組購買意願(1-7)','書籤組不買原因','宣傳管道','其他宣傳管道','年齡','學位','年級','主要活動區域(縣市)','完成秒數'];
 }
 function exportRow(r){
   const L=(list,i,f)=>i===null||i===undefined||!list[i]?'':(f?f(list[i]):tr(list[i]));
-  return [r.at,r.lang||'',(r.stamps||[]).length,(Number.isInteger(r.wIntent)?r.wIntent:''),(typeof r.wPay==='number'?r.wPay:''),L(DEVICES,r.dItem,d=>tr(d.name)),L(DBUY,r.dBuy),(()=>{ const cd=r.dSvc2||(Number.isInteger(r.dSvc)?SVC_OLD[r.dSvc]:null); return cd?tr(svcLabel(cd)):''; })(),(r.dSvcOther||''),(Number.isInteger(r.dBoost)?r.dBoost:''),(Array.isArray(r.svcTried)?r.svcTried.map(i=>tr(DSVC[i])).join(' / '):''),(Array.isArray(r.devViewed)?r.devViewed.map(i=>DEVICES[i]?tr(DEVICES[i].name):'').filter(Boolean).join(' / '):''),...DEVICES.map((_,d)=>{ const f=r.devFx&&r.devFx[d]; return Array.isArray(f)&&f.length?f.map(i=>tr(DSVC[i])).join(' / '):(Array.isArray(r.devViewed)&&r.devViewed.includes(d)?T('只看介紹','viewed only'):''); }),L(THEMES,r.theme,t=>tr(t.name)),r.realPhoto?T('是','yes'):T('否','no'),(Number.isInteger(r.bLk)?r.bLk:''),(Number.isInteger(r.champLk)?r.champLk:''),(r.champWhy||''),(Array.isArray(r.promo)?r.promo.map(promoLabel).join(' / '):''),(r.promoOther||''),(Number.isInteger(r.age)?r.age:''),codeLabel(DEGREES,r.degree),(Number.isInteger(r.grade)&&GRADES[r.grade-1]?tr(GRADES[r.grade-1]):''),cityList(r).join(' / '),r.seconds];
+  return [r.at,r.lang||'',(r.stamps||[]).length,(Number.isInteger(r.wIntent)?r.wIntent:''),(typeof r.wPay==='number'?r.wPay:''),L(DEVICES,r.dItem,d=>tr(d.name)),(Array.isArray(r.dWant)?r.dWant.map(i=>DEVICES[i]?tr(DEVICES[i].name):'').filter(Boolean).join(' / '):''),L(DBUY,r.dBuy),(()=>{ const cd=r.dSvc2||(Number.isInteger(r.dSvc)?SVC_OLD[r.dSvc]:null); return cd?tr(svcLabel(cd)):''; })(),(r.dSvcOther||''),(Number.isInteger(r.dBoost)?r.dBoost:''),(Array.isArray(r.svcTried)?r.svcTried.map(i=>tr(DSVC[i])).join(' / '):''),(Array.isArray(r.devViewed)?r.devViewed.map(i=>DEVICES[i]?tr(DEVICES[i].name):'').filter(Boolean).join(' / '):''),...DEVICES.map((_,d)=>{ const f=r.devFx&&r.devFx[d]; return Array.isArray(f)&&f.length?f.map(i=>tr(DSVC[i])).join(' / '):(Array.isArray(r.devViewed)&&r.devViewed.includes(d)?T('只看介紹','viewed only'):''); }),L(THEMES,r.theme,t=>tr(t.name)),r.realPhoto?T('是','yes'):T('否','no'),(Number.isInteger(r.bLk)?r.bLk:''),(Number.isInteger(r.champLk)?r.champLk:''),(r.champWhy||''),(Array.isArray(r.promo)?r.promo.map(promoLabel).join(' / '):''),(r.promoOther||''),(Number.isInteger(r.age)?r.age:''),codeLabel(DEGREES,r.degree),(Number.isInteger(r.grade)&&GRADES[r.grade-1]?tr(GRADES[r.grade-1]):''),cityList(r).join(' / '),r.seconds];
 }
 function sheetPayload(r){ const prev=LANG; LANG='zh'; try{ return {cols:exportHead(), vals:exportRow(r)}; } finally{ LANG=prev; } }
 
