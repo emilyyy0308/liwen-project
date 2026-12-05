@@ -489,7 +489,7 @@ let S;
 function fresh(){
   S = {scene:'intro', stamps:{}, newStamp:null,
        wIntent:null, wPay:null,
-       dItem:null, dView:null, dWant:[], dBuy:null, dSvc:null, dSvcOther:'', dBoost:null, svcTried:[], devViewed:[], devFx:{},
+       dItem:null, dView:null, dWant:[], dBuy:null, dSvc:null, dSvcOther:'', dBoost:null, svcTried:[], devViewed:[], devFx:{}, deskLog:[],
        theme:0, shots:[], realPhoto:false, bLk:null,
        champLk:null, champWhy:'', promo:[], promoOther:'', age:null, pDeg:null, pGrade:null, pCities:[], pCityOther:'', profileDone:false,
        startedAt:Date.now(), saved:null, busy:false, visited:{}};
@@ -1139,13 +1139,13 @@ desk(){
     <div class="bottom gutter" style="position:sticky;bottom:0"><button type="button" class="cta" id="next" ${deskOk()?'':'disabled'}>${T('完成，蓋章','Done · Get stamp')}</button></div>
   </section>`;
   const sc=view.querySelector('.desk'); if(S._deskScroll) sc.scrollTop=S._deskScroll;
-  const pickDev=i=>{ S._deskScroll=sc.scrollTop; S.dView=i; sfx.pick(); buzz(10); render(); };
+  const pickDev=i=>{ S._deskScroll=sc.scrollTop; S.dView=i; S.deskLog.push({d:i}); sfx.pick(); buzz(10); render(); };
   view.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>pickDev(+b.dataset.view));
   view.querySelectorAll('[data-want]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.want, on=!S.dWant.includes(i);
     S.dWant=on?S.dWant.concat(i):S.dWant.filter(x=>x!==i);
     if(S.dWant.length===1) S.dItem=S.dWant[0]; else if(!S.dWant.includes(S.dItem)) S.dItem=null;
     S._deskScroll=sc.scrollTop; sfx.pick(); buzz(8); render(); });
-  view.querySelectorAll('[data-svc]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.svc; if(!S.svcTried.includes(i)) S.svcTried.push(i); const fx=S.devFx[sel]||(S.devFx[sel]=[]); if(!fx.includes(i)) fx.push(i); b.classList.add('seen'); playSvcFx(i); });
+  view.querySelectorAll('[data-svc]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.svc; if(!S.svcTried.includes(i)) S.svcTried.push(i); S.deskLog.push({d:sel,f:i}); const fx=S.devFx[sel]||(S.devFx[sel]=[]); if(!fx.includes(i)) fx.push(i); b.classList.add('seen'); playSvcFx(i); });
   view.querySelectorAll('[data-dev]').forEach(g=>{ g.addEventListener('click',()=>pickDev(+g.dataset.dev)); g.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pickDev(+g.dataset.dev); } }); });
   bindOpts(k=>{ if((k==='dSvc'&&(S.dSvc===2)!==!!view.querySelector('#svcOther'))){ S._deskScroll=sc.scrollTop; render(); if(k==='dSvc'&&S.dSvc===2){ const o=view.querySelector('#svcOther'); try{ o.focus({preventScroll:true}); }catch(e){} } return; } likertPick(k); view.querySelector('#next').disabled=!deskOk(); });
   const oth=view.querySelector('#svcOther'); if(oth) oth.addEventListener('input',()=>{ S.dSvcOther=oth.value.trim().slice(0,100); view.querySelector('#next').disabled=!deskOk(); });
@@ -1546,7 +1546,7 @@ camInput.addEventListener('change',()=>{
 async function saveResponse(){
   if(S.saved) return S.saved;
   const rec={ store:'陽明交大店', lang:LANG, stamps:STAMPS.filter(s=>S.stamps[s.key]).map(s=>s.key),
-    wIntent:S.wIntent, wPay:S.wPay, dItem:S.dItem, dWant:S.dWant.slice().sort(), dBuy:S.dBuy, dSvc2:S.dSvc!==null?SVCQ[S.dSvc].code:null, dSvcOther:S.dSvc===2?S.dSvcOther:'', dBoost:S.dBoost, svcTried:S.svcTried.slice().sort(), devViewed:S.devViewed.slice(), devFx:Object.fromEntries(Object.entries(S.devFx).map(([k,v])=>[k,v.slice().sort()])),
+    wIntent:S.wIntent, wPay:S.wPay, dItem:S.dItem, dWant:S.dWant.slice().sort(), dBuy:S.dBuy, dSvc2:S.dSvc!==null?SVCQ[S.dSvc].code:null, dSvcOther:S.dSvc===2?S.dSvcOther:'', dBoost:S.dBoost, svcTried:S.svcTried.slice().sort(), devViewed:S.devViewed.slice(), deskLog:S.deskLog.slice(0,200), devFx:Object.fromEntries(Object.entries(S.devFx).map(([k,v])=>[k,v.slice().sort()])),
     theme:S.shots.length?S.theme:null, realPhoto:S.realPhoto, bLk:S.bLk, champLk:S.champLk, champWhy:S.champLk!==null&&S.champLk<=3?S.champWhy:'', promo:S.promo.slice(), promoOther:S.promo.includes('other')?S.promoOther:'',
     age:S.age, degree:S.pDeg!==null?DEGREES[S.pDeg].code:null, grade:S.pGrade!==null?S.pGrade+1:null, cities:S.pCities.map(c=>c==='__other'?S.pCityOther:c).filter(Boolean),
     seconds:Math.round((Date.now()-S.startedAt)/1000), at:new Date().toISOString() };
@@ -1712,12 +1712,17 @@ function drawResults(){
 
 /* ================= export rows (CSV and Google Sheet use the same columns) ================= */
 function exportHead(){
-  return LANG==='en'?['Time','Language','Stamps','Workshop interest (1-7)','Max pay (workshop)','Top pick to try','Would like to try','Buying tech','Service','Other service','Buying boost (1-7)','Animations opened','Devices viewed',...DEVICES.map(d=>d.name[1]+' · features tried'),'Frame','Real photo','Photo booth (1-7)','Bookmark interest (1-7)','Bookmark reason','Promote via','Other channel','Age','Degree','Year','City / county','Seconds']
-    :['時間','作答語言','集章數','工作坊參加意願(1-7)','工作坊最高願付','最想試用','想試用哪些','在書局買3C','最吸引服務','其他想要的服務','購物意願提升(1-7)','看過的服務動畫','看過的設備',...DEVICES.map(d=>d.name[0]+'・體驗功能'),'相框','真實照片','拍貼機使用意願(1-7)','書籤組購買意願(1-7)','書籤組不買原因','宣傳管道','其他宣傳管道','年齡','學位','年級','主要活動區域(縣市)','完成秒數'];
+  return LANG==='en'?['Time','Language','Stamps','Workshop interest (1-7)','Max pay (workshop)','Top pick to try','Would like to try','Buying tech','Service','Other service','Buying boost (1-7)','Animations opened','Devices viewed','Dream Desk click log','Dream Desk clicks',...DEVICES.map(d=>d.name[1]+' · features tried'),'Frame','Real photo','Photo booth (1-7)','Bookmark interest (1-7)','Bookmark reason','Promote via','Other channel','Age','Degree','Year','City / county','Seconds']
+    :['時間','作答語言','集章數','工作坊參加意願(1-7)','工作坊最高願付','最想試用','想試用哪些','在書局買3C','最吸引服務','其他想要的服務','購物意願提升(1-7)','看過的服務動畫','看過的設備','夢想書桌點擊紀錄','夢想書桌點擊次數',...DEVICES.map(d=>d.name[0]+'・體驗功能'),'相框','真實照片','拍貼機使用意願(1-7)','書籤組購買意願(1-7)','書籤組不買原因','宣傳管道','其他宣傳管道','年齡','學位','年級','主要活動區域(縣市)','完成秒數'];
 }
 function exportRow(r){
   const L=(list,i,f)=>i===null||i===undefined||!list[i]?'':(f?f(list[i]):tr(list[i]));
-  return [r.at,r.lang||'',(r.stamps||[]).length,(Number.isInteger(r.wIntent)?r.wIntent:''),(typeof r.wPay==='number'?r.wPay:''),L(DEVICES,r.dItem,d=>tr(d.name)),(Array.isArray(r.dWant)?r.dWant.map(i=>DEVICES[i]?tr(DEVICES[i].name):'').filter(Boolean).join(' / '):''),L(DBUY,r.dBuy),(()=>{ const cd=r.dSvc2||(Number.isInteger(r.dSvc)?SVC_OLD[r.dSvc]:null); return cd?tr(svcLabel(cd)):''; })(),(r.dSvcOther||''),(Number.isInteger(r.dBoost)?r.dBoost:''),(Array.isArray(r.svcTried)?r.svcTried.map(i=>tr(DSVC[i])).join(' / '):''),(Array.isArray(r.devViewed)?r.devViewed.map(i=>DEVICES[i]?tr(DEVICES[i].name):'').filter(Boolean).join(' / '):''),...DEVICES.map((_,d)=>{ const f=r.devFx&&r.devFx[d]; return Array.isArray(f)&&f.length?f.map(i=>tr(DSVC[i])).join(' / '):(Array.isArray(r.devViewed)&&r.devViewed.includes(d)?T('只看介紹','viewed only'):''); }),L(THEMES,r.theme,t=>tr(t.name)),r.realPhoto?T('是','yes'):T('否','no'),(Number.isInteger(r.bLk)?r.bLk:''),(Number.isInteger(r.champLk)?r.champLk:''),(r.champWhy||''),(Array.isArray(r.promo)?r.promo.map(promoLabel).join(' / '):''),(r.promoOther||''),(Number.isInteger(r.age)?r.age:''),codeLabel(DEGREES,r.degree),(Number.isInteger(r.grade)&&GRADES[r.grade-1]?tr(GRADES[r.grade-1]):''),cityList(r).join(' / '),r.seconds];
+  return [r.at,r.lang||'',(r.stamps||[]).length,(Number.isInteger(r.wIntent)?r.wIntent:''),(typeof r.wPay==='number'?r.wPay:''),L(DEVICES,r.dItem,d=>tr(d.name)),(Array.isArray(r.dWant)?r.dWant.map(i=>DEVICES[i]?tr(DEVICES[i].name):'').filter(Boolean).join(' / '):''),L(DBUY,r.dBuy),(()=>{ const cd=r.dSvc2||(Number.isInteger(r.dSvc)?SVC_OLD[r.dSvc]:null); return cd?tr(svcLabel(cd)):''; })(),(r.dSvcOther||''),(Number.isInteger(r.dBoost)?r.dBoost:''),(Array.isArray(r.svcTried)?r.svcTried.map(i=>tr(DSVC[i])).join(' / '):''),(Array.isArray(r.devViewed)?r.devViewed.map(i=>DEVICES[i]?tr(DEVICES[i].name):'').filter(Boolean).join(' / '):''),deskLogText(r),(Array.isArray(r.deskLog)?r.deskLog.length:''),...DEVICES.map((_,d)=>{ const f=r.devFx&&r.devFx[d]; return Array.isArray(f)&&f.length?f.map(i=>tr(DSVC[i])).join(' / '):(Array.isArray(r.devViewed)&&r.devViewed.includes(d)?T('只看介紹','viewed only'):''); }),L(THEMES,r.theme,t=>tr(t.name)),r.realPhoto?T('是','yes'):T('否','no'),(Number.isInteger(r.bLk)?r.bLk:''),(Number.isInteger(r.champLk)?r.champLk:''),(r.champWhy||''),(Array.isArray(r.promo)?r.promo.map(promoLabel).join(' / '):''),(r.promoOther||''),(Number.isInteger(r.age)?r.age:''),codeLabel(DEGREES,r.degree),(Number.isInteger(r.grade)&&GRADES[r.grade-1]?tr(GRADES[r.grade-1]):''),cityList(r).join(' / '),r.seconds];
+}
+// "ViewSonic 螢幕 → 實機試用 → ASUS 筆電 → iPad → App 下單・到店取貨"
+function deskLogText(r){
+  if(!Array.isArray(r.deskLog)) return '';
+  return r.deskLog.map(e=>{ const d=DEVICES[e.d]; if(!d) return ''; return e.f===undefined||e.f===null?tr(d.name):tr(d.name)+'：'+tr(DSVC[e.f]); }).filter(Boolean).join(' → ');
 }
 function sheetPayload(r){ const prev=LANG; LANG='zh'; try{ return {cols:exportHead(), vals:exportRow(r)}; } finally{ LANG=prev; } }
 
