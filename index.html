@@ -125,6 +125,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .langbtn.intro{position:absolute;top:18px;right:max(18px,env(safe-area-inset-right,0px));color:#fff;z-index:2}
 .langbtn.intro span.on{color:var(--navy);background:#fff}
 .langbtn.map{color:var(--navy);margin-top:6px;pointer-events:auto;height:26px}
+#mapLang{display:flex;gap:6px;align-items:center}
+.homebtn{margin-top:6px;height:26px;padding:0 9px 0 7px;display:inline-flex;align-items:center;gap:4px;border:1.5px solid var(--navy);background:#fff;color:var(--navy);font:700 12px var(--sans);cursor:pointer;pointer-events:auto}
+.homebtn svg{width:14px;height:14px}
 .langbtn.map span.on{color:#fff;background:var(--navy)}
 .staff-link{position:absolute;left:30px;bottom:4px;font-size:12px;background:none;border:none;color:rgba(255,255,255,.4);cursor:pointer;padding:8px 0;font-family:var(--mono)}
 
@@ -1706,7 +1709,8 @@ function applyStaticLang(){
   $('gl').setAttribute('aria-label',T('第一人稱的店內畫面：左下搖桿走路，拖曳畫面轉頭，點標籤自動走過去','First-person store view: joystick to walk, drag to look, tap a label to walk there'));
   $('joy').querySelector('span').textContent=T('移動','Move');
   $('lookhint').innerHTML=T('拖曳畫面<br>轉頭看看','Drag to<br>look around');
-  const slot=$('mapLang'); slot.innerHTML=langBtn('map'); bindLangBtn(slot);
+  const slot=$('mapLang'); slot.innerHTML=langBtn('map')+`<button type="button" class="homebtn" id="homeBtn" aria-label="${T('回到封面','Back to cover')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 L12 4 L21 11 V20 H14 V14 H10 V20 H3Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>${T('封面','Cover')}</button>`; bindLangBtn(slot);
+  $('homeBtn').onclick=()=>{ sfx.tap(); me.path=[]; me.arrive=null; go('intro'); };
 }
 applyStaticLang();
 
