@@ -1105,7 +1105,7 @@ function showInfo(p){
 }
 function walkTo(p){
   ac();
-  if($('coach')){ const ok=$('coachOk'); if(ok){ ok.classList.remove('nudge'); void ok.offsetWidth; ok.classList.add('nudge'); } buzz([20,40,20]); toast(T('請先按「我知道了，開始」','Tap “Got it, start” first')); return; }
+  if($('coach')){ const ok=$('coachOk'); if(ok){ ok.classList.remove('nudge'); void ok.offsetWidth; ok.classList.add('nudge'); } toast(T('請先按「我知道了，開始」','Tap “Got it, start” first')); return; }
   sfx.tap(); buzz(8);
   if(S.scene!=='map') return;
   if(!R){ if(p.exp) openStation(p.exp); else showInfo(p); return; }
