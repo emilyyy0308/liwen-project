@@ -568,7 +568,7 @@ const sfx = {
   stamp(){ noise(.06,.5); tone(120,.15,'sine',.2) },
   done(){ [523,659,784,1046].forEach((f,i)=>tone(f,.3,'triangle',.07,i*.1)) }
 };
-function buzz(p){ try{ navigator.vibrate&&navigator.vibrate(p) }catch(e){} }
+function buzz(){ /* vibration turned off everywhere */ }
 
 /* ================= capabilities ================= */
 let dbP=null, dlP=null;
