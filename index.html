@@ -101,6 +101,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .coachbox .cn{flex-shrink:0;width:28px;height:28px;border-radius:50%;background:var(--orange);color:var(--navy);display:flex;align-items:center;justify-content:center;font:900 14px var(--mono)}
 .coachbox p{margin:0;font-size:17px;line-height:1.6;font-weight:500}
 .coachbox p b{color:var(--peach);font-weight:900}
+.coachbox .cta.nudge{animation:nudge .5s ease-in-out 2}
+@keyframes nudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#map:has(.coach) .stations{opacity:.55}
 .coachbox .cta{margin-top:6px}
 .coachpoint{position:absolute;left:0;right:0;bottom:8px;text-align:center;color:#fff;font-size:13px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:0;pointer-events:none}
 .coachpoint b{font-size:22px;line-height:1;animation:tapDown 1.2s ease-in-out infinite}
@@ -1101,7 +1104,9 @@ function showInfo(p){
   const b=$('goMerch'); if(b) b.onclick=()=>walkTo(POI[p.go]);
 }
 function walkTo(p){
-  ac(); sfx.tap(); buzz(8);
+  ac();
+  if($('coach')){ const ok=$('coachOk'); if(ok){ ok.classList.remove('nudge'); void ok.offsetWidth; ok.classList.add('nudge'); } buzz([20,40,20]); toast(T('請先按「我知道了，開始」','Tap “Got it, start” first')); return; }
+  sfx.tap(); buzz(8);
   if(S.scene!=='map') return;
   if(!R){ if(p.exp) openStation(p.exp); else showInfo(p); return; }
   $('lookhint').hidden=true; $('enter').hidden=true;
