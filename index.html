@@ -630,7 +630,7 @@ function renderTour(){
     <div class="tbubble" role="dialog" aria-live="polite">
       <div class="th"><span class="tn">${step+1} / ${steps.length}</span>${step===0?`<b>${esc(tr(GUIDE_TITLES[key]||STAMP[key].name))}</b>`:''}<button type="button" class="tskip" id="tourSkip">${T('略過','Skip')}</button></div>
       <p><span class="cn">${step+1}</span>${esc(tr(GUIDES[key][step]))}</p>
-      <div class="tact">${hint?`<span class="thint">${esc(tr(hint))}</span>`:''}<button type="button" class="tnext" id="tourNext">${last?T('開始作答','Start'):T('下一步','Next')}</button></div>
+      <div class="tact">${hint?`<span class="thint">${esc(tr(hint))}</span>`:''}<button type="button" class="tnext" id="tourNext">${last?T('開始體驗','Start the experience'):T('下一步','Next')}</button></div>
     </div>`;
   stage.appendChild(t);
   t.querySelector('#tourNext').onclick=()=>{ sfx.tap(); if(last) endTour(); else { S.tour.i++; renderTour(); } };
