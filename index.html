@@ -528,7 +528,7 @@ const LS = {
   get(k,d){try{const v=localStorage.getItem('liwen.'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem('liwen.'+k,JSON.stringify(v))}catch(e){}}
 };
-let LANG = (()=>{ const v=LS.get('lang',null); if(v==='zh'||v==='en') return v; return /^zh/i.test(navigator.language||'zh')?'zh':'en'; })();
+let LANG = (()=>{ let q=null; try{ q=new URLSearchParams(location.search).get('lang'); }catch(e){} if(q==='zh'||q==='en'){ LS.set('lang',q); return q; } const v=LS.get('lang',null); if(v==='zh'||v==='en') return v; return /^zh/i.test(navigator.language||'zh')?'zh':'en'; })();
 const tr = v => Array.isArray(v) ? v[LANG==='en'?1:0] : v;
 const T = (zh,en) => LANG==='en'?en:zh;
 const settings = { autoAdvance:true, sound:true }; // defaults; overwritten live by the shared config/settings document
