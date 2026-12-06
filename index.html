@@ -76,6 +76,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .lookhint{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:22px;z-index:3;font-size:12px;color:#fff;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none;text-align:right;line-height:1.5}
 .enter{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);z-index:4;height:52px;padding:0 22px;border:none;background:var(--orange);color:var(--navy);font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.3);white-space:nowrap;animation:rise .3s both}
 .coachbox .gt{margin:-4px 0 0;font-size:22px;font-weight:900;color:#fff}
+.qwrap{display:flex;flex-direction:column;gap:6px}
 .framelist{display:flex;flex-direction:column;gap:9px}
 .tour{position:absolute;inset:0;z-index:45;pointer-events:none}
 .tour .spot{position:absolute;border:3px solid var(--orange);border-radius:10px;box-shadow:0 0 0 9999px rgba(10,14,24,.72);transition:top .3s,left .3s,width .3s,height .3s;animation:spotPulse 1.6s ease-in-out infinite}
@@ -636,6 +637,9 @@ function renderTour(){
       <div class="tact">${hint?`<span class="thint">${esc(tr(hint))}</span>`:''}<button type="button" class="tnext" id="tourNext">${last?T('開始體驗','Start the experience'):T('下一步','Next')}</button></div>
     </div>`;
   stage.appendChild(t);
+  { const sr=stage.getBoundingClientRect(), bh=t.querySelector('.tbubble').offsetHeight;
+    S.tour.tall=target.offsetHeight>sr.height*0.45;
+    if(S.tour.tall){ const sc=target.closest('.scene'); if(sc){ sc.scrollTop+=target.getBoundingClientRect().top-sr.top-(bh+22); } } }
   t.querySelector('#tourNext').onclick=()=>{ sfx.tap(); if(last) endTour(); else { S.tour.i++; renderTour(); } };
   t.querySelector('#tourSkip').onclick=()=>{ sfx.tap(); endTour(); };
   positionTour();
@@ -647,6 +651,7 @@ function positionTour(){
   const top=Math.max(0,r.top-sr.top-pad), left=Math.max(4,r.left-sr.left-pad), w=Math.min(sr.width-8,r.width+pad*2), h=Math.min(sr.height-top,r.height+pad*2);
   Object.assign(t.querySelector('.spot').style,{top:top+'px',left:left+'px',width:w+'px',height:h+'px'});
   const b=t.querySelector('.tbubble'), bh=b.offsetHeight, below=top+h+12, above=top-bh-12;
+  if(S.tour.tall){ b.style.top='8px'; return; }
   b.style.top=(below+bh<sr.height-8?below:(above>=8?above:Math.max(8,sr.height-bh-8)))+'px';
 }
 window.addEventListener('resize',positionTour);
@@ -1278,10 +1283,10 @@ desk(){
         ${sel!==null?`<div class="devcard"><span class="nm">${esc(tr(DEVICES[sel].name))}</span><span class="ln">${esc(tr(DEVICES[sel].line))}</span><div class="svcs">${DSVC.map((x,i)=>i===1?'':`<button type="button" data-svc="${i}" class="${(S.devFx[sel]||[]).includes(i)?'seen':''}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#F26B21"/><path d="M10 8 L16 12 L10 16Z" fill="#fff"/></svg>${esc(tr(x))}</button>`).join('')}</div></div>`:`<p style="margin:0;font-size:13px;color:var(--muted)">${T('也可以直接點下面的名稱。','Or tap a name below.')}</p>`}
         <div class="opts grid2">${DEVICES.map((d,i)=>`<button type="button" class="opt${sel===i?' sel':''}" data-view="${i}">${esc(tr(d.name))}</button>`).join('')}</div>
       </div>
-      <div class="section" id="deskQs"><h2 class="qh small">${T('在書局買 3C，你會？','Buying tech at a bookstore, you would…')}</h2>${optList(DBUY,S.dBuy,'dBuy')}</div>
+      <div id="deskQs" class="qwrap"><div class="section"><h2 class="qh small">${T('在書局買 3C，你會？','Buying tech at a bookstore, you would…')}</h2>${optList(DBUY,S.dBuy,'dBuy')}</div>
       <div class="section"><h2 class="qh small">${T('哪個服務最吸引你？','Which service appeals to you most?')}</h2>${optList(SVCQ,S.dSvc,'dSvc','grid3',o=>esc(tr(o.label)))}
         ${S.dSvc===2?`<label class="otherin" for="svcOther"><span>${T('其他想要的服務：','Other services you’d like:')}</span><input id="svcOther" type="text" maxlength="100" autocomplete="off" placeholder="${T('例如：維修收送、分期付款、教學課程','e.g. repair drop-off, installments, how-to classes')}" value="${esc(S.dSvcOther)}"></label>`:''}</div>
-      <div class="section"><h2 class="qh small">${T('夢想書桌體驗是否會增加你的購物意願？','Does the Dream Desk experience make you more likely to buy?')}</h2>${likertHTML('dBoost')}</div>
+      <div class="section"><h2 class="qh small">${T('夢想書桌體驗是否會增加你的購物意願？','Does the Dream Desk experience make you more likely to buy?')}</h2>${likertHTML('dBoost')}</div></div>
     </div>
     <div class="bottom gutter" style="position:sticky;bottom:0"><button type="button" class="cta" id="next" ${deskOk()?'':'disabled'}>${T('完成，蓋章','Done · Get stamp')}</button></div>
   </section>`;
