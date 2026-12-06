@@ -503,6 +503,8 @@ const CITY_GROUPS = [
   [['南部','South'],['嘉義市','嘉義縣','台南市','高雄市','屏東縣']],
   [['東部・離島','East & islands'],['花蓮縣','台東縣','澎湖縣','金門縣','連江縣']]
 ];
+const CITY_EN = {'台北市':'Taipei City','新北市':'New Taipei City','基隆市':'Keelung City','桃園市':'Taoyuan City','新竹市':'Hsinchu City','新竹縣':'Hsinchu County','宜蘭縣':'Yilan County','苗栗縣':'Miaoli County','台中市':'Taichung City','彰化縣':'Changhua County','南投縣':'Nantou County','雲林縣':'Yunlin County','嘉義市':'Chiayi City','嘉義縣':'Chiayi County','台南市':'Tainan City','高雄市':'Kaohsiung City','屏東縣':'Pingtung County','花蓮縣':'Hualien County','台東縣':'Taitung County','澎湖縣':'Penghu County','金門縣':'Kinmen County','連江縣':'Lienchiang County (Matsu)'};
+const cityLabel = c => LANG==='en' && CITY_EN[c] ? CITY_EN[c] : c;
 const cityList = r => Array.isArray(r.cities)?r.cities:(r.city?[r.city]:[]);
 const normCity = v => String(v||'').trim().replace(/臺/g,'台').replace(/\s+/g,'');
 const codeLabel=(list,code)=>{ const o=list.find(x=>x.code===code); return o?tr(o.label):''; };
@@ -1516,7 +1518,7 @@ profile(){
       <div class="section"><h2 class="qh small">${T('年級','Year')}</h2>${optList(GRADES,S.pGrade,'pGrade','grid3')}</div>
       <div class="section"><h2 class="qh small">${T('主要活動區域（縣市）','Where you spend most of your time (city / county)')} <span class="multi">${T('（可複選，例如住的地方和學校）','(select all that apply, e.g. home and school)')}</span></h2>
         <div class="citypick" role="group" aria-label="${T('縣市，可複選','Cities, select all that apply')}">
-          ${CITY_GROUPS.map(([g,cs])=>`<div class="cg"><span class="cgl">${esc(tr(g))}</span><div class="cgc">${cs.map(c=>`<button type="button" class="cchip${S.pCities.includes(c)?' sel':''}" role="checkbox" aria-checked="${S.pCities.includes(c)}" data-city="${c}">${c}</button>`).join('')}</div></div>`).join('')}
+          ${CITY_GROUPS.map(([g,cs])=>`<div class="cg"><span class="cgl">${esc(tr(g))}</span><div class="cgc">${cs.map(c=>`<button type="button" class="cchip${S.pCities.includes(c)?' sel':''}" role="checkbox" aria-checked="${S.pCities.includes(c)}" data-city="${c}">${esc(cityLabel(c))}</button>`).join('')}</div></div>`).join('')}
           <div class="cg"><span class="cgl">${T('其他','Other')}</span><div class="cgc"><button type="button" class="cchip${S.pCities.includes('__other')?' sel':''}" role="checkbox" aria-checked="${S.pCities.includes('__other')}" data-city="__other">${T('海外或不在清單中','Overseas / not listed')}</button></div></div>
         </div>
         <span class="moneyhint" id="cityPicked">${S.pCities.length?T('已選 ','Selected ')+S.pCities.length:T('點選縣市，可以選好幾個','Tap one or more')}</span>
