@@ -1701,7 +1701,14 @@ async function saveResponse(){
     seconds:Math.round((Date.now()-S.startedAt)/1000), at:new Date().toISOString() };
   const d=await db();
   if(!d && SHEET_URL){
-    try{ await fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(sheetPayload(rec))}); S.saved=T('✓ 已匿名記錄這份回覆','✓ Your answers were saved anonymously'); }
+    // Background send: the browser finishes the upload even if the page is closed right away
+    const body=JSON.stringify(sheetPayload(rec));
+    try{
+      let queued=false;
+      try{ queued=!!(navigator.sendBeacon && navigator.sendBeacon(SHEET_URL,new Blob([body],{type:'text/plain;charset=utf-8'}))); }catch(e){ queued=false; }
+      if(!queued) await fetch(SHEET_URL,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body});
+      S.saved=T('✓ 已匿名記錄這份回覆','✓ Your answers were saved anonymously');
+    }
     catch(e){ S.saved=T('記錄失敗（網路問題），這份回覆沒有被記錄','Saving failed (network). Your answers were not saved.'); }
     return S.saved;
   }
