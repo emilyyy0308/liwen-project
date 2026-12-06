@@ -688,6 +688,10 @@ function bindOpts(after){
 function go(scene){ clearTimers(); S.scene=scene; render(); }
 function render(){
   view.innerHTML='';
+  // leaving a station closes its guide and spotlight
+  if(S.tour && STATION_OF_SCENE[S.scene]!==S.tour.key) S.tour=null;
+  if(!S.tour) removeTour();
+  { const g=$('guide'); if(g && !STATION_OF_SCENE[S.scene]) g.remove(); }
   if(S.scene==='map'){ mapEl.hidden=false; renderMapUI(); return; }
   if(S.scene!=='intro' && S.scene!=='staff') mapEl.hidden=false;
   const gOld=$('guide'); if(gOld) gOld.remove();
