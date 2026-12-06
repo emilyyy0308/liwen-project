@@ -1228,7 +1228,7 @@ intro(){
     <div class="stops d3">${STAMPS.map((x,i)=>`<span><b class="no">${i+1}</b>${esc(tr(x.name))}</span>`).join('')}</div>
     <div style="position:relative;margin-top:26px" class="d3"><button type="button" class="cta" id="start">${T('推門進店','Walk in')}</button></div>
   </section>`;
-  view.querySelector('#start').onclick=()=>{ ac(); sfx.door(); buzz(15); go('map'); };
+  view.querySelector('#start').onclick=()=>{ ac(); sfx.door(); S.coachSeen=false; go('map'); };
   bindLangBtn();
 },
 chapter(){
